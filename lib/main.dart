@@ -3,6 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'firebase_options.dart';
+import 'live_camera_screen.dart';
+import 'my_recordings_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1559,6 +1561,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 12),
         profileOption(
+          Icons.video_library_outlined,
+          'My Recordings',
+          'View and manage your practice videos',
+              () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const MyRecordingsScreen(),
+              ),
+            );
+          },
+        ),
+        profileOption(
           Icons.account_circle_outlined,
           'Account information',
           'Your registered account details',
@@ -1702,10 +1717,11 @@ class CategoryDetailScreen extends StatelessWidget {
                   style: FilledButton.styleFrom(
                       backgroundColor: category.color),
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Interactive practice activities are being developed for this learning area.',
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => LiveCameraScreen(
+                          categoryName: category.name,
                         ),
                       ),
                     );
