@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "128416447595",
+    "project_id": "skillpilot-ai-7b1d2",
+    "storage_bucket": "skillpilot-ai-7b1d2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:128416447595:android:8b57c65df3a2942f1b452e",
+        "android_client_info": {
+          "package_name": "com.skillpilot.skillpilot_ai"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "128416447595-4ea5rk4jvl26set9uoib2d2toqke1foh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.skillpilot.skillpilot_ai",
+            "certificate_hash": "0bdb1a1c6ec3c9b34382becb3570efa101f2ac5b"
+          }
+        },
+        {
+          "client_id": "128416447595-a9qohsf5ifdmang9ibfdmif67k5qqt7a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAt190UBsnfRkn3j0-eIrqWN3TRIrLdw2I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "128416447595-a9qohsf5ifdmang9ibfdmif67k5qqt7a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
