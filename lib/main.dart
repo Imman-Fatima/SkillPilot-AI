@@ -5,6 +5,11 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'firebase_options.dart';
 import 'live_camera_screen.dart';
 import 'my_recordings_screen.dart';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -929,10 +934,15 @@ class _HomeScreenState extends State<HomeScreen> {
   String get userName {
     if (isGuest) return 'Guest';
     final name = FirebaseAuth.instance.currentUser?.displayName;
-    return name?.trim().isNotEmpty == true ? name!.trim() : 'Learner';
+    return name
+        ?.trim()
+        .isNotEmpty == true ? name!.trim() : 'Learner';
   }
 
-  String get firstName => userName.split(' ').first;
+  String get firstName =>
+      userName
+          .split(' ')
+          .first;
 
   Future<void> logout() async {
     await FirebaseAuth.instance.signOut();
@@ -1370,6 +1380,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+
   Widget categoryListItem(SkillCategory category) {
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
@@ -1380,8 +1391,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: ListTile(
         onTap: () => openCategory(category),
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 5,
+        ),
         leading: Container(
           height: 43,
           width: 43,
@@ -1389,7 +1402,11 @@ class _HomeScreenState extends State<HomeScreen> {
             color: category.color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: Icon(category.icon, color: category.color, size: 22),
+          child: Icon(
+            category.icon,
+            color: category.color,
+            size: 22,
+          ),
         ),
         title: Text(
           category.name,
@@ -1397,13 +1414,6 @@ class _HomeScreenState extends State<HomeScreen> {
             color: AppColors.text,
             fontSize: 13,
             fontWeight: FontWeight.w800,
-          ),
-        ),
-        subtitle: Text(
-          category.subtitle,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 11,
           ),
         ),
         trailing: const Icon(
@@ -1415,78 +1425,179 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+
   // PROGRESS PAGE
 
   Widget buildProgressPage() {
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const SizedBox(height: 8),
-        const Text(
-          'My Progress',
-          style: TextStyle(
-            color: AppColors.text,
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        const SizedBox(height: 5),
-        const Text(
-          'Your learning journey starts here.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
-        ),
-        const SizedBox(height: 25),
-        Container(
-          padding: const EdgeInsets.all(25),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            children: [
-              Container(
-                height: 76,
-                width: 76,
-                decoration: BoxDecoration(
-                  color: AppColors.soft,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: const Icon(
-                  Icons.insights_rounded,
-                  size: 38,
-                  color: AppColors.primary,
-                ),
+    return FutureBuilder<List<File>>(
+      future: loadPracticeSessions(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final videos = snapshot.data ?? [];
+
+        final categories = videos
+            .map((file) =>
+        file.parent.path
+            .split(Platform.pathSeparator)
+            .last)
+            .toSet();
+
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SizedBox(height: 8),
+            const Text(
+              'My Progress',
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 26,
+                fontWeight: FontWeight.w900,
               ),
-              const SizedBox(height: 19),
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'Track your practical learning journey.',
+              style: TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
+            const SizedBox(height: 24),
+
+            Row(
+              children: [
+                Expanded(
+                  child: progressStat(
+                    'Total Sessions',
+                    '${videos.length}',
+                    Icons.play_circle_outline,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: progressStat(
+                    'Categories',
+                    '${categories.length}',
+                    Icons.category_outlined,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 25),
+
+            const Text(
+              'Practice History',
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 13),
+
+            if (videos.isEmpty)
               const Text(
-                'Your journey starts here',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 9),
-              const Text(
-                'As you complete learning activities, your skills, achievements and practice history can be displayed here.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.muted,
-                  height: 1.6,
-                  fontSize: 12,
-                ),
-              ),
-              const SizedBox(height: 22),
-              FilledButton(
-                onPressed: () => setState(() => selectedIndex = 1),
-                child: const Text('Explore skills'),
-              ),
-            ],
+                'No practice sessions yet. Start learning to build your history!',
+                style: TextStyle(color: AppColors.muted),
+              )
+            else
+              ...videos.map((file) {
+                final category = file.parent.path
+                    .split(Platform.pathSeparator)
+                    .last;
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.video_library_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(
+                      category,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    subtitle: Text(
+                      file.lastModifiedSync().toString().substring(0, 16),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                    ),
+                  ),
+                );
+              }),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<List<File>> loadPracticeSessions() async {
+    final appDir = await getApplicationDocumentsDirectory();
+
+    final recordingsDir = Directory(
+      '${appDir.path}/SkillPilotAI/recordings',
+    );
+
+    if (!await recordingsDir.exists()) return [];
+
+    final files = await recordingsDir
+        .list(recursive: true)
+        .where((entity) =>
+    entity is File && entity.path.toLowerCase().endsWith('.mp4'))
+        .cast<File>()
+        .toList();
+
+    files.sort((a, b) =>
+        b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+
+    return files;
+  }
+
+  Widget progressStat(String title, String value, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primary, size: 27),
+          const SizedBox(height: 13),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.text,
+              fontSize: 25,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-        ),
-      ],
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1496,17 +1607,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = FirebaseAuth.instance.currentUser;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 25, 20, 25),
+      padding: const EdgeInsets.all(20),
       children: [
+        const SizedBox(height: 12),
         const Text(
           'My Profile',
           style: TextStyle(
-            color: AppColors.text,
             fontSize: 26,
             fontWeight: FontWeight.w900,
+            color: AppColors.text,
           ),
         ),
-        const SizedBox(height: 25),
+        const SizedBox(height: 22),
+
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
@@ -1519,52 +1632,53 @@ class _HomeScreenState extends State<HomeScreen> {
               CircleAvatar(
                 radius: 38,
                 backgroundColor: AppColors.soft,
-                child: Text(
-                  userName.substring(0, 1).toUpperCase(),
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 29,
-                    fontWeight: FontWeight.w900,
-                  ),
+                child: const Icon(
+                  Icons.person_rounded,
+                  size: 42,
+                  color: AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 13),
+              const SizedBox(height: 14),
               Text(
-                userName,
+                user?.displayName ?? userName,
                 style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.text,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 5),
               Text(
-                user?.email ?? 'Browsing as a guest',
-                textAlign: TextAlign.center,
+                user?.email ?? 'Guest Account',
                 style: const TextStyle(
+                  fontSize: 13,
                   color: AppColors.muted,
-                  fontSize: 12,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 23),
-        const Text(
-          'ACCOUNT',
-          style: TextStyle(
-            color: AppColors.muted,
-            fontSize: 11,
-            letterSpacing: 1.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 12),
+
+        const SizedBox(height: 25),
+        profileSectionTitle('ACCOUNT'),
+
         profileOption(
-          Icons.video_library_outlined,
-          'My Recordings',
-          'View and manage your practice videos',
-              () {
+          icon: Icons.person_outline_rounded,
+          title: 'Account Information',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AccountInformationScreen(),
+              ),
+            );
+          },
+        ),
+
+        profileOption(
+          icon: Icons.video_library_outlined,
+          title: 'My Recordings',
+          onTap: () {
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -1573,162 +1687,1928 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
+
+        const SizedBox(height: 24),
+        profileSectionTitle('PREFERENCES'),
+
         profileOption(
-          Icons.account_circle_outlined,
-          'Account information',
-          'Your registered account details',
-              () => showFeatureMessage('Account information'),
+          icon: Icons.notifications_none_rounded,
+          title: 'Notifications',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => NotificationsScreen(),
+              ),
+            );
+          },
         ),
+
         profileOption(
-          Icons.notifications_none_rounded,
-          'Notifications',
-          'Learning reminders and updates',
-              () => showFeatureMessage('Notifications'),
+          icon: Icons.settings_outlined,
+          title: 'Settings',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SettingsScreen(),
+              ),
+            );
+          },
         ),
+
+        const SizedBox(height: 24),
+
         profileOption(
-          Icons.settings_outlined,
-          'Settings',
-          'Manage your preferences',
-              () => showFeatureMessage('Settings'),
-        ),
-        const SizedBox(height: 12),
-        profileOption(
-          isGuest ? Icons.login_rounded : Icons.logout_rounded,
-          isGuest ? 'Login / Sign Up' : 'Logout',
-          isGuest ? 'Sign in to your account' : 'Sign out from your account',
-          logout,
-          isLogout: !isGuest,
+          icon: Icons.logout_rounded,
+          title: 'Logout',
+          color: Colors.red,
+          showArrow: false,
+          onTap: logout,
         ),
       ],
     );
   }
 
-  Widget profileOption(
-      IconData icon,
-      String title,
-      String subtitle,
-      VoidCallback onTap, {
-        bool isLogout = false,
-      }) {
+  Widget profileSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: AppColors.muted,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+
+  Widget profileOption({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    Color color = AppColors.primary,
+    bool showArrow = true,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 9),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(15),
         border: Border.all(color: AppColors.border),
       ),
       child: ListTile(
         onTap: onTap,
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        leading: Icon(
-          icon,
-          color: isLogout ? Colors.redAccent : AppColors.primary,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 4,
         ),
+        leading: Icon(icon, color: color, size: 23),
         title: Text(
           title,
           style: TextStyle(
-            color: isLogout ? Colors.redAccent : AppColors.text,
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
+            color: color == Colors.red ? Colors.red : AppColors.text,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
           ),
         ),
-        subtitle: Text(
-          subtitle,
+        trailing: showArrow
+            ? const Icon(
+          Icons.chevron_right_rounded,
+          color: AppColors.muted,
+        )
+            : null,
+      ),
+    );
+  }
+}
+
+
+class AccountInformationScreen extends StatelessWidget {
+  const AccountInformationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: const Text('Account Information'),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.text,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const CircleAvatar(
+            radius: 40,
+            child: Icon(Icons.person, size: 40),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              user?.displayName ?? 'Learner',
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: const Text('Full Name'),
+            subtitle: Text(user?.displayName ?? 'Not available'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('Email Address'),
+            subtitle: Text(user?.email ?? 'Not available'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.verified_user_outlined),
+            title: const Text('Email Verification'),
+            subtitle: Text(
+              user?.emailVerified == true ? 'Verified' : 'Not verified',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool practiceReminders = true;
+  bool learningTips = true;
+  bool progressUpdates = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: const Text('Settings'),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.text,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Notification Preferences',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SwitchListTile(
+            title: const Text('Practice Reminders'),
+            value: practiceReminders,
+            onChanged: (value) {
+              setState(() => practiceReminders = value);
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Learning Tips'),
+            value: learningTips,
+            onChanged: (value) {
+              setState(() => learningTips = value);
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Progress Updates'),
+            value: progressUpdates,
+            onChanged: (value) {
+              setState(() => progressUpdates = value);
+            },
+          ),
+          const SizedBox(height: 25),
+          const Text(
+            'About SkillPilot AI',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const ListTile(
+            leading: Icon(Icons.psychology_alt_rounded),
+            title: Text('SkillPilot AI'),
+            subtitle: Text('Learn Skills. Practice. Improve.'),
+            trailing: Text('v1.0.0'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+
+class CategoryDetailScreen extends StatelessWidget {
+  final SkillCategory category;
+
+  const CategoryDetailScreen({
+    super.key,
+    required this.category,
+  });
+
+  Color get categoryColor {
+    final name = category.name.toLowerCase();
+
+    if (name.contains('cooking')) {
+      return const Color(0xFFE97861);
+    } else if (name.contains('gardening')) {
+      return const Color(0xFF58A77D);
+    } else if (name.contains('art')) {
+      return const Color(0xFF9674C6);
+    } else if (name.contains('laboratory')) {
+      return const Color(0xFF48A5BA);
+    } else {
+      return const Color(0xFFC69A36);
+    }
+  }
+
+  IconData get categoryIcon {
+    final name = category.name.toLowerCase();
+
+    if (name.contains('cooking')) {
+      return Icons.restaurant_rounded;
+    } else if (name.contains('gardening')) {
+      return Icons.eco_rounded;
+    } else if (name.contains('art')) {
+      return Icons.palette_rounded;
+    } else if (name.contains('laboratory')) {
+      return Icons.science_rounded;
+    } else {
+      return Icons.menu_book_rounded;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = categoryColor;
+    const Color darkText = Color(0xFF17233D);
+
+    final bool isStudy =
+    category.name.toLowerCase().contains('study');
+
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: Text(category.name),
+        backgroundColor: Colors.white,
+        foregroundColor: darkText,
+        elevation: 0,
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // CATEGORY HEADER
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(23),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    accent.withOpacity(0.30),
+                    accent.withOpacity(0.12),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: accent.withOpacity(0.25),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: Icon(
+                      categoryIcon,
+                      size: 35,
+                      color: accent,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    category.name,
+                    style: const TextStyle(
+                      fontSize: 27,
+                      fontWeight: FontWeight.bold,
+                      color: darkText,
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  Text(
+                    category.description,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: Color(0xFF515B70),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.8),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: const Text(
+                      'LEARN  •  PRACTICE  •  IMPROVE',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                        color: darkText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            const Text(
+              'Learning Activities',
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+                color: darkText,
+              ),
+            ),
+
+            const SizedBox(height: 6),
+
+            const Text(
+              'Choose how you want to learn today.',
+              style: TextStyle(
+                fontSize: 13,
+                color: AppColors.muted,
+              ),
+            ),
+
+            const SizedBox(height: 19),
+
+            if (isStudy) ...[
+              _activityCard(
+                icon: Icons.note_alt_rounded,
+                title: 'Study Notes',
+                subtitle: 'Create, organize and save your study notes',
+                accent: accent,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const StudyNotesScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              _activityCard(
+                icon: Icons.quiz_rounded,
+                title: 'Quiz & Self Assessment',
+                subtitle: 'Test your knowledge with MCQs',
+                accent: const Color(0xFF1D4E9E),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const StudyQuizScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              _activityCard(
+                icon: Icons.menu_book_rounded,
+                title: 'Learning Resources',
+                subtitle: 'Explore programming and study materials',
+                accent: const Color(0xFF58A77D),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const LearningResourcesScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              _activityCard(
+                icon: Icons.analytics_rounded,
+                title: 'Study Progress',
+                subtitle: 'Track your notes, quiz scores and completed lessons',
+                accent: const Color(0xFF1D4E9E),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const StudyProgressScreen(),
+                    ),
+                  );
+                },
+              ),
+            ] else ...[
+              _activityCard(
+                icon: Icons.video_library_rounded,
+                title: 'My Recordings',
+                subtitle: 'Watch your saved practice videos',
+                accent: accent,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const MyRecordingsScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              _activityCard(
+                icon: Icons.cloud_upload_rounded,
+                title: 'Upload Practice Video',
+                subtitle: 'Select a video from your phone',
+                accent: accent,
+                onTap: () async {
+                  try {
+                    final result = await FilePicker.pickFiles(
+                      type: FileType.video,
+                    );
+
+                    if (result.isEmpty) return;
+
+                    final selectedVideo = result.first;
+
+                    if (selectedVideo.path == null) {
+                      throw Exception('Video file path not found.');
+                    }
+
+                    final appDirectory =
+                    await getApplicationDocumentsDirectory();
+
+                    final recordingsDirectory = Directory(
+                      '${appDirectory.path}/SkillPilotAI/recordings/${category.name}',
+                    );
+
+                    if (!await recordingsDirectory.exists()) {
+                      await recordingsDirectory.create(
+                        recursive: true,
+                      );
+                    }
+
+                    final fileName = selectedVideo.name.replaceAll(
+                      RegExp(r'[<>:"/\\|?*]'),
+                      '_',
+                    );
+
+                    final destinationPath =
+                        '${recordingsDirectory.path}/uploaded_${DateTime.now().millisecondsSinceEpoch}_$fileName';
+
+                    await File(selectedVideo.path!).copy(
+                      destinationPath,
+                    );
+
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Video uploaded successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Upload failed: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+
+            const SizedBox(height: 15),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // REUSABLE ACTIVITY CARD
+  Widget _activityCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(
+          color: const Color(0xFFE8EAF0),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 17,
+          vertical: 12,
+        ),
+        leading: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: accent.withOpacity(0.18),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(
+            icon,
+            color: const Color(0xFF17233D),
+            size: 25,
+          ),
+        ),
+        title: Text(
+          title,
           style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 11,
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF17233D),
+          ),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(
+            subtitle,
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppColors.muted,
+            ),
           ),
         ),
         trailing: const Icon(
-          Icons.chevron_right_rounded,
-          color: AppColors.muted,
+          Icons.arrow_forward_ios_rounded,
+          size: 16,
+          color: Color(0xFF64748B),
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+
+
+  class NotificationsScreen extends StatelessWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.text,
+        elevation: 0,
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.notifications_none_rounded,
+              size: 75,
+              color: AppColors.muted,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'No Notifications Yet',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Your learning updates will appear here.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// --------------------------------------------------
-// CATEGORY DETAIL SCREEN
-// --------------------------------------------------
+class StudyNotesScreen extends StatefulWidget {
+  const StudyNotesScreen({super.key});
 
-class CategoryDetailScreen extends StatelessWidget {
-  final SkillCategory category;
+  @override
+  State<StudyNotesScreen> createState() => _StudyNotesScreenState();
+}
 
-  const CategoryDetailScreen({super.key, required this.category});
+class _StudyNotesScreenState extends State<StudyNotesScreen> {
+  static const String notesKey = 'skillpilot_study_notes_v1';
+
+  List<Map<String, dynamic>> notes = [];
+  bool isLoading = true;
+
+  final Color studyColor = const Color(0xFFC69A36);
+
+  @override
+  void initState() {
+    super.initState();
+    loadNotes();
+  }
+
+  Future<void> loadNotes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedNotes = prefs.getString(notesKey);
+
+    if (savedNotes != null) {
+      final List decoded = jsonDecode(savedNotes);
+      notes = decoded
+          .map((note) => Map<String, dynamic>.from(note))
+          .toList();
+    }
+
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> saveNotes() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(notesKey, jsonEncode(notes));
+  }
+
+  Future<void> addNote() async {
+    final subjectController = TextEditingController();
+    final titleController = TextEditingController();
+    final contentController = TextEditingController();
+
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Create Study Note'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: subjectController,
+                  decoration: const InputDecoration(
+                    labelText: 'Subject',
+                    hintText: 'e.g. Operating System',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(
+                    labelText: 'Note Title',
+                    hintText: 'e.g. Process Management',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: contentController,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Write Your Notes',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                if (subjectController.text.trim().isEmpty ||
+                    titleController.text.trim().isEmpty ||
+                    contentController.text.trim().isEmpty) {
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Save Note'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (result == true) {
+      notes.insert(0, {
+        'subject': subjectController.text.trim(),
+        'title': titleController.text.trim(),
+        'content': contentController.text.trim(),
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+
+      await saveNotes();
+
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Note saved successfully!')),
+        );
+      }
+    }
+
+    subjectController.dispose();
+    titleController.dispose();
+    contentController.dispose();
+  }
+
+  void viewNote(Map<String, dynamic> note) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(note['title'] ?? 'Study Note'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                note['subject'] ?? '',
+                style: TextStyle(
+                  color: studyColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(note['content'] ?? ''),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> deleteNote(int index) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Note?'),
+        content: const Text('Are you sure you want to delete this note?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      setState(() => notes.removeAt(index));
+      await saveNotes();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 220,
-            backgroundColor: category.color,
-            foregroundColor: Colors.white,
-            title: Text(category.name),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Center(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 60),
-                  child: Icon(category.icon, color: Colors.white, size: 90),
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text(
+          'Study Notes',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: const Color(0xFF0B1F44),
+        foregroundColor: Colors.white,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: addNote,
+        backgroundColor: studyColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text('Add Note'),
+      ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : notes.isEmpty
+          ? Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.menu_book_rounded,
+                size: 70,
+                color: studyColor,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'No Study Notes Yet',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111C33),
                 ),
               ),
-            ),
+              const SizedBox(height: 8),
+              const Text(
+                'Create your first note and keep your study material organized.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF64748B)),
+              ),
+            ],
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(22),
-            sliver: SliverList.list(
+        ),
+      )
+          : ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: notes.length,
+        itemBuilder: (context, index) {
+          final note = notes[index];
+
+          return Card(
+            color: Colors.white,
+            elevation: 1,
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(16),
+              leading: CircleAvatar(
+                backgroundColor: studyColor.withAlpha(35),
+                child: Icon(
+                  Icons.description_rounded,
+                  color: studyColor,
+                ),
+              ),
+              title: Text(
+                note['title'] ?? '',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111C33),
+                ),
+              ),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(note['subject'] ?? ''),
+              ),
+              onTap: () => viewNote(note),
+              trailing: IconButton(
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                ),
+                onPressed: () => deleteNote(index),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class StudyQuizScreen extends StatefulWidget {
+  const StudyQuizScreen({super.key});
+
+  @override
+  State<StudyQuizScreen> createState() =>
+      _StudyQuizScreenState();
+}
+
+class LearningResourcesScreen extends StatelessWidget {
+  const LearningResourcesScreen({super.key});
+
+  static const Color primary = Color(0xFF1D4E9E);
+
+  final List<Map<String, dynamic>> resources = const [
+    {
+      'category': 'Programming',
+      'icon': Icons.code_rounded,
+      'color': Color(0xFF1D4E9E),
+      'topics': [
+        'C++ Programming Basics',
+        'Java Fundamentals',
+        'Python for Beginners',
+        'Object-Oriented Programming',
+      ],
+    },
+    {
+      'category': 'Computer Science',
+      'icon': Icons.computer_rounded,
+      'color': Color(0xFF58A77D),
+      'topics': [
+        'Data Structures',
+        'Operating Systems',
+        'Database Management Systems',
+        'Computer Networks',
+      ],
+    },
+    {
+      'category': 'Study Skills',
+      'icon': Icons.school_rounded,
+      'color': Color(0xFF9674C6),
+      'topics': [
+        'Exam Preparation',
+        'Time Management',
+        'Effective Note Taking',
+        'Study Techniques',
+      ],
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text('Learning Resources'),
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1D4E9E), Color(0xFF4169B2)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Icon(Icons.menu_book_rounded,
+                    color: Colors.white, size: 35),
+                SizedBox(height: 12),
                 Text(
-                  category.subtitle,
-                  style: const TextStyle(
-                    color: AppColors.text,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w900,
+                  'Explore & Learn',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 6),
                 Text(
-                  category.description,
-                  style: const TextStyle(
-                      color: AppColors.muted, height: 1.6),
+                  'Explore useful topics and improve your knowledge.',
+                  style: TextStyle(color: Colors.white70),
                 ),
-                const SizedBox(height: 22),
-                featureTile(
-                  Icons.school_rounded,
-                  'Guided Learning',
-                  'Follow clear, beginner-friendly steps for each learning topic.',
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          for (final resource in resources) ...[
+            Text(
+              resource['category'] as String,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111C33),
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (final topic in resource['topics'] as List<String>)
+              Card(
+                color: Colors.white,
+                elevation: 1,
+                margin: const EdgeInsets.only(bottom: 9),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(13),
                 ),
-                featureTile(
-                  Icons.camera_alt_rounded,
-                  'AI Skill Observation',
-                  'Camera-based skill feedback is planned for the next development phase.',
-                ),
-                featureTile(
-                  Icons.trending_up_rounded,
-                  'Skill Improvement',
-                  'Track the areas you want to practise and improve.',
-                ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: category.color),
-                  onPressed: () {
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor:
+                    (resource['color'] as Color).withAlpha(30),
+                    child: Icon(
+                      resource['icon'] as IconData,
+                      color: resource['color'] as Color,
+                    ),
+                  ),
+                  title: Text(
+                    topic,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                  ),
+                  onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => LiveCameraScreen(
-                          categoryName: category.name,
+                        builder: (_) => LearningLessonScreen(
+                          topic: topic,
+                          category: resource['category'] as String,
                         ),
                       ),
                     );
                   },
-                  child: const Text('Start Learning'),
+                ),
+              ),
+            const SizedBox(height: 16),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class LearningLessonScreen extends StatelessWidget {
+  final String topic;
+  final String category;
+
+  const LearningLessonScreen({
+    super.key,
+    required this.topic,
+    required this.category,
+  });
+
+
+  static const Color primary = Color(0xFF1D4E9E);
+
+  Map<String, dynamic> get lesson {
+    final t = topic.toLowerCase();
+
+    if (t.contains('c++')) {
+      return {
+        'intro': 'C++ is a programming language used to create software, games and applications.',
+        'concepts': [
+          'Variables store information.',
+          'Data types define the kind of values.',
+          'Conditions help make decisions.',
+          'Loops repeat instructions.',
+          'Functions organize reusable code.',
+        ],
+        'example': 'int age = 20;\ncout << age;',
+        'summary': 'C++ helps programmers write structured and efficient programs.',
+      };
+    }
+
+    if (t.contains('java')) {
+      return {
+        'intro': 'Java is an object-oriented programming language used in many software applications.',
+        'concepts': [
+          'Classes define objects.',
+          'Objects represent real-world entities.',
+          'Methods perform tasks.',
+          'Variables store data.',
+          'Inheritance supports code reuse.',
+        ],
+        'example': 'int age = 20;\nSystem.out.println(age);',
+        'summary': 'Java is widely used for application and software development.',
+      };
+    }
+
+    if (t.contains('python')) {
+      return {
+        'intro': 'Python is a beginner-friendly programming language used in AI, automation and data science.',
+        'concepts': [
+          'Variables store values.',
+          'Lists store multiple items.',
+          'If statements make decisions.',
+          'Loops repeat tasks.',
+          'Functions organize code.',
+        ],
+        'example': 'name = "Student"\nprint(name)',
+        'summary': 'Python is popular because its syntax is simple and readable.',
+      };
+    }
+
+    if (t.contains('object-oriented')) {
+      return {
+        'intro': 'Object-Oriented Programming organizes software around classes and objects.',
+        'concepts': [
+          'Encapsulation protects data.',
+          'Inheritance allows code reuse.',
+          'Polymorphism supports different behaviors.',
+          'Abstraction hides unnecessary details.',
+        ],
+        'example': 'class Student {\n  String name;\n}',
+        'summary': 'OOP makes large programs easier to organize and maintain.',
+      };
+    }
+
+    if (t.contains('data structures')) {
+      return {
+        'intro': 'Data structures organize and store data so that it can be accessed efficiently.',
+        'concepts': [
+          'Arrays store elements in indexed positions.',
+          'Linked lists connect nodes.',
+          'Stacks follow LIFO.',
+          'Queues follow FIFO.',
+          'Trees represent hierarchical data.',
+        ],
+        'example': 'int numbers[3] = {10, 20, 30};',
+        'summary': 'Choosing the right data structure improves program efficiency.',
+      };
+    }
+
+    if (t.contains('operating systems')) {
+      return {
+        'intro': 'An Operating System manages computer hardware and software resources.',
+        'concepts': [
+          'Process management handles running programs.',
+          'Memory management allocates RAM.',
+          'File management organizes data.',
+          'Scheduling decides which process runs.',
+          'Security protects system resources.',
+        ],
+        'example': 'Examples: Windows, Linux and macOS.',
+        'summary': 'An operating system provides an interface between users and computer hardware.',
+      };
+    }
+
+    if (t.contains('database')) {
+      return {
+        'intro': 'A Database Management System stores, organizes and retrieves information.',
+        'concepts': [
+          'Tables store related information.',
+          'Rows represent records.',
+          'Columns represent attributes.',
+          'Primary keys identify records.',
+          'SQL is used to manage relational databases.',
+        ],
+        'example': 'SELECT * FROM Students;',
+        'summary': 'DBMS helps manage data accurately and efficiently.',
+      };
+    }
+
+    if (t.contains('networks')) {
+      return {
+        'intro': 'Computer networks connect devices so they can exchange information.',
+        'concepts': [
+          'LAN covers a small area.',
+          'WAN covers large geographical areas.',
+          'IP addresses identify devices.',
+          'Routers forward network traffic.',
+          'Protocols define communication rules.',
+        ],
+        'example': 'Examples: LAN, WAN and the Internet.',
+        'summary': 'Networks enable communication and resource sharing.',
+      };
+    }
+
+    if (t.contains('exam')) {
+      return {
+        'intro': 'Exam preparation helps students revise topics and perform confidently.',
+        'concepts': [
+          'Create a realistic study timetable.',
+          'Review lecture notes regularly.',
+          'Practice past papers.',
+          'Test yourself with quizzes.',
+          'Get enough rest before exams.',
+        ],
+        'example': 'Study 40 minutes, then take a 10-minute break.',
+        'summary': 'Regular revision and practice improve exam preparation.',
+      };
+    }
+
+    if (t.contains('time management')) {
+      return {
+        'intro': 'Time management means planning and controlling how you use your time.',
+        'concepts': [
+          'Set clear goals.',
+          'Prioritize important tasks.',
+          'Create a daily schedule.',
+          'Avoid unnecessary distractions.',
+          'Review your progress.',
+        ],
+        'example': 'Complete the most important assignment before less urgent tasks.',
+        'summary': 'Good time management improves productivity and reduces stress.',
+      };
+    }
+
+    if (t.contains('note')) {
+      return {
+        'intro': 'Effective note-taking helps students record and understand important information.',
+        'concepts': [
+          'Write important ideas in your own words.',
+          'Use headings and subheadings.',
+          'Highlight key terms.',
+          'Add examples.',
+          'Review notes after class.',
+        ],
+        'example': 'Topic: Operating System\nKey point: Manages computer resources.',
+        'summary': 'Organized notes make revision easier.',
+      };
+    }
+
+    if (t.contains('study techniques')) {
+      return {
+        'intro': 'Study techniques are methods that help learners understand and remember information.',
+        'concepts': [
+          'Active recall tests your memory.',
+          'Spaced repetition improves retention.',
+          'Practice questions check understanding.',
+          'Short study sessions improve focus.',
+          'Teaching others strengthens learning.',
+        ],
+        'example': 'Revise a topic today, tomorrow and again after one week.',
+        'summary': 'Effective study methods improve long-term learning.',
+      };
+    }
+
+    return {
+      'intro': '$topic is an important topic in ${category.toLowerCase()}.',
+      'concepts': [
+        'Understand the basic concepts.',
+        'Learn the important terminology.',
+        'Study practical examples.',
+        'Practice what you have learned.',
+        'Review the topic regularly.',
+      ],
+      'example': 'Start with the basic concepts of $topic.',
+      'summary': 'Continue practicing to improve your understanding of $topic.',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = lesson;
+    final concepts = data['concepts'] as List<String>;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text('Lesson Details'),
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: primary,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.menu_book_rounded,
+                    color: Colors.white, size: 35),
+                const SizedBox(height: 12),
+                Text(
+                  category,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  topic,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          _sectionTitle('Introduction'),
+          _contentCard(Text(data['intro'] as String)),
+          const SizedBox(height: 18),
+          _sectionTitle('Important Concepts'),
+          ...concepts.asMap().entries.map(
+                (entry) => Card(
+              color: Colors.white,
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: const Color(0xFFE4ECF9),
+                  child: Text(
+                    '${entry.key + 1}',
+                    style: const TextStyle(
+                      color: primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                title: Text(entry.value),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _sectionTitle('Example'),
+          _contentCard(
+            SelectableText(
+              data['example'] as String,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 15,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          _sectionTitle('Quick Revision'),
+          _contentCard(Text(data['summary'] as String)),
+          const SizedBox(height: 20),
+
+          ElevatedButton.icon(
+            onPressed: () async {
+              final prefs = await SharedPreferences.getInstance();
+
+              const String completedKey =
+                  'skillpilot_completed_lessons_v1';
+
+              List<String> completedLessons =
+                  prefs.getStringList(completedKey) ?? [];
+
+              if (!completedLessons.contains(topic)) {
+                completedLessons.add(topic);
+
+                await prefs.setStringList(
+                  completedKey,
+                  completedLessons,
+                );
+              }
+
+              if (!context.mounted) return;
+
+              Navigator.pop(context, true);
+            },
+            icon: const Icon(Icons.check_circle_outline),
+            label: const Text('Complete Lesson'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primary,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.all(15),
+            ),
+          ),
+
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF111C33),
+        ),
+      ),
+    );
+  }
+
+  Widget _contentCard(Widget child) {
+    return Card(
+      color: Colors.white,
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _StudyQuizScreenState extends State<StudyQuizScreen> {
+  int currentQuestion = 0;
+  final Map<int, int> selectedAnswers = {};
+  final Color primaryColor = const Color(0xFF1D4E9E);
+
+  final List<Map<String, dynamic>> questions = [
+    {
+      'question': 'What does CPU stand for?',
+      'options': [
+        'Central Processing Unit',
+        'Computer Personal Unit',
+        'Central Program Utility',
+        'Control Processing User',
+      ],
+      'answer': 0,
+    },
+    {
+      'question': 'Which language is used for web page structure?',
+      'options': ['Python', 'HTML', 'Java', 'C++'],
+      'answer': 1,
+    },
+    {
+      'question': 'Which one is an input device?',
+      'options': ['Monitor', 'Printer', 'Keyboard', 'Speaker'],
+      'answer': 2,
+    },
+    {
+      'question': 'What does RAM stand for?',
+      'options': [
+        'Read Access Memory',
+        'Random Access Memory',
+        'Run All Memory',
+        'Ready Application Memory',
+      ],
+      'answer': 1,
+    },
+    {
+      'question': 'Which symbol is used for comments in Dart?',
+      'options': ['//', '<!-- -->', '#', '**'],
+      'answer': 0,
+    },
+  ];
+
+
+  Future<void> submitQuiz() async {
+    if (selectedAnswers.length != questions.length) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please answer all questions first.'),
+        ),
+      );
+      return;
+    }
+
+    int score = 0;
+
+    for (int i = 0; i < questions.length; i++) {
+      if (selectedAnswers[i] == questions[i]['answer']) {
+        score++;
+      }
+    }
+
+    // Save quiz result permanently
+    final prefs = await SharedPreferences.getInstance();
+
+    const String quizHistoryKey = 'skillpilot_quiz_history_v1';
+
+    List<String> quizHistory =
+        prefs.getStringList(quizHistoryKey) ?? [];
+
+    final int percentage =
+    (score / questions.length * 100).round();
+
+    final Map<String, dynamic> result = {
+      'score': score,
+      'total': questions.length,
+      'percentage': percentage,
+      'date': DateTime.now().toIso8601String(),
+    };
+
+    quizHistory.add(jsonEncode(result));
+
+    await prefs.setStringList(
+      quizHistoryKey,
+      quizHistory,
+    );
+
+    if (!mounted) return;
+
+    // Show quiz result
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Quiz Completed!'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.emoji_events_rounded,
+              size: 65,
+              color: Colors.orange.shade600,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '$score / ${questions.length}',
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: primaryColor,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Your Score: $percentage%',
+              style: const TextStyle(fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              score >= 4
+                  ? 'Excellent work!'
+                  : score >= 3
+                  ? 'Good effort! Keep practicing.'
+                  : 'Keep learning and try again!',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+
+              setState(() {
+                currentQuestion = 0;
+                selectedAnswers.clear();
+              });
+            },
+            child: const Text('Try Again'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+            },
+            child: const Text('Finish'),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  @override
+  Widget build(BuildContext context) {
+    final question = questions[currentQuestion];
+    final options = question['options'] as List<String>;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FB),
+      appBar: AppBar(
+        title: const Text('Quiz & Self Assessment'),
+        backgroundColor: primaryColor,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Question ${currentQuestion + 1} of ${questions.length}',
+              style: TextStyle(
+                color: primaryColor,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: (currentQuestion + 1) / questions.length,
+              minHeight: 8,
+              backgroundColor: Colors.blue.shade100,
+              color: primaryColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            const SizedBox(height: 28),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                question['question'],
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111C33),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Select your answer',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ...List.generate(options.length, (index) {
+              final isSelected =
+                  selectedAnswers[currentQuestion] == index;
+
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    selectedAnswers[currentQuestion] = index;
+                  });
+                },
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? primaryColor.withAlpha(20)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isSelected
+                          ? primaryColor
+                          : const Color(0xFFE2E8F0),
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isSelected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: primaryColor,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          options[index],
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const Spacer(),
+            Row(
+              children: [
+                if (currentQuestion > 0)
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setState(() {
+                          currentQuestion--;
+                        });
+                      },
+                      child: const Text('Previous'),
+                    ),
+                  ),
+                if (currentQuestion > 0)
+                  const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: () {
+                      if (currentQuestion < questions.length - 1) {
+                        setState(() {
+                          currentQuestion++;
+                        });
+                      } else {
+                        submitQuiz();
+                      }
+                    },
+                    child: Text(
+                      currentQuestion == questions.length - 1
+                          ? 'Submit Quiz'
+                          : 'Next Question',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StudyProgressScreen extends StatefulWidget {
+  const StudyProgressScreen({super.key});
+
+  @override
+  State<StudyProgressScreen> createState() =>
+      _StudyProgressScreenState();
+}
+
+class _StudyProgressScreenState extends State<StudyProgressScreen> {
+  static const Color navy = Color(0xFF0B1F44);
+  static const Color primary = Color(0xFF1D4E9E);
+  static const Color background = Color(0xFFF5F7FB);
+  static const Color muted = Color(0xFF64748B);
+
+  int totalNotes = 0;
+  int quizAttempts = 0;
+  int completedLessons = 0;
+  double averageScore = 0;
+
+  List<String> lessons = [];
+  List<Map<String, dynamic>> quizResults = [];
+
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadStudyProgress();
+  }
+
+  Future<void> loadStudyProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Load notes
+    final notesData = prefs.getString('skillpilot_study_notes_v1');
+
+    int notesCount = 0;
+
+    if (notesData != null && notesData.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(notesData);
+        if (decoded is List) {
+          notesCount = decoded.length;
+        }
+      } catch (_) {}
+    }
+
+    // Load quiz history
+    final quizData =
+        prefs.getStringList('skillpilot_quiz_history_v1') ?? [];
+
+    List<Map<String, dynamic>> results = [];
+    double totalPercentage = 0;
+
+    for (final item in quizData) {
+      try {
+        final decoded = jsonDecode(item);
+
+        if (decoded is Map) {
+          final result = Map<String, dynamic>.from(decoded);
+          results.add(result);
+
+          final percentage = double.tryParse(
+            result['percentage'].toString(),
+          ) ??
+              0;
+
+          totalPercentage += percentage;
+        }
+      } catch (_) {}
+    }
+
+    // Load completed lessons
+    final completed =
+        prefs.getStringList('skillpilot_completed_lessons_v1') ?? [];
+
+    if (!mounted) return;
+
+    setState(() {
+      totalNotes = notesCount;
+      quizAttempts = results.length;
+      completedLessons = completed.length;
+      lessons = completed;
+      quizResults = results.reversed.toList();
+
+      averageScore = results.isEmpty
+          ? 0
+          : totalPercentage / results.length;
+
+      isLoading = false;
+    });
+  }
+
+  String formatDate(dynamic value) {
+    if (value == null) return 'Date unavailable';
+
+    final date = DateTime.tryParse(value.toString());
+
+    if (date == null) return value.toString();
+
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  Widget sectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, color: primary, size: 25),
+        const SizedBox(width: 10),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.bold,
+            color: navy,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget statisticCard({
+    required IconData icon,
+    required String value,
+    required String label,
+    required Color color,
+    required Color lightColor,
+  }) {
+    return Container(
+      height: 125,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: navy.withOpacity(0.045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: lightColor,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+          Text(
+            value,
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 25,
+              fontWeight: FontWeight.bold,
+              color: navy,
+            ),
+          ),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.2,
+              color: muted,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -1736,35 +3616,399 @@ class CategoryDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget featureTile(IconData icon, String title, String subtitle) {
+  Widget progressCard() {
+    final progress = averageScore / 100;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          colors: [navy, primary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: primary.withOpacity(0.18),
+            blurRadius: 15,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: category.color, size: 28),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(subtitle,
-                    style: const TextStyle(
-                        color: AppColors.muted, fontSize: 12)),
-              ],
+          Row(
+            children: [
+              const Icon(
+                Icons.track_changes_rounded,
+                color: Colors.white,
+                size: 30,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Quiz Performance',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                '${averageScore.round()}%',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            quizAttempts == 0
+                ? 'Complete a quiz to see your performance.'
+                : 'Your average score across all quiz attempts.',
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 17),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              minHeight: 9,
+              backgroundColor: Colors.white24,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFFFFA66B),
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget completedLessonsCard() {
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          if (lessons.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 15),
+              child: Text(
+                'No completed lessons yet.',
+                style: TextStyle(color: muted),
+              ),
+            )
+          else
+            ...lessons.map(
+                  (lesson) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: Color(0xFF35A66A),
+                      size: 25,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        lesson,
+                        style: const TextStyle(
+                          color: navy,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: muted,
+                      size: 14,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget recentQuizCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          if (quizResults.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 15),
+              child: Text(
+                'No quiz attempts yet. Start your first quiz!',
+                style: TextStyle(color: muted),
+              ),
+            )
+          else
+            ...quizResults.take(5).toList().asMap().entries.map((entry) {
+              final result = entry.value;
+
+              final score = result['score'] ?? 0;
+              final total = result['total'] ?? 0;
+
+              final percentage = double.tryParse(
+                result['percentage'].toString(),
+              ) ??
+                  0;
+
+              final date = formatDate(result['date']);
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 42,
+                      width: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF1E8),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        color: Color(0xFFFF8A4C),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Quiz Attempt ${quizResults.length - entry.key}',
+                            style: const TextStyle(
+                              color: navy,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$score / $total correct  •  $date',
+                            style: const TextStyle(
+                              color: muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F7EE),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${percentage.round()}%',
+                        style: const TextStyle(
+                          color: Color(0xFF26965A),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: background,
+      appBar: AppBar(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'Study Progress',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 21,
+          ),
+        ),
+      ),
+      body: isLoading
+          ? const Center(
+        child: CircularProgressIndicator(color: primary),
+      )
+          : RefreshIndicator(
+        color: primary,
+        onRefresh: loadStudyProgress,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Learning Journey Banner
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [navy, primary],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(23),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.school_rounded,
+                      color: Colors.white,
+                      size: 35,
+                    ),
+                    const SizedBox(height: 18),
+                    const Text(
+                      'Your Learning Journey',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Track your study activities and progress.',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 26),
+
+              // Overall Quiz Performance
+              progressCard(),
+
+              const SizedBox(height: 27),
+
+              sectionTitle(
+                'Your Statistics',
+                Icons.bar_chart_rounded,
+              ),
+
+              const SizedBox(height: 15),
+
+              // Statistics Grid
+              GridView.count(
+                crossAxisCount: 2,
+                crossAxisSpacing: 13,
+                mainAxisSpacing: 13,
+                childAspectRatio: 1.24,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  statisticCard(
+                    icon: Icons.edit_note_rounded,
+                    value: '$totalNotes',
+                    label: 'Total Notes',
+                    color: const Color(0xFF2196D2),
+                    lightColor: const Color(0xFFE5F3FC),
+                  ),
+                  statisticCard(
+                    icon: Icons.quiz_rounded,
+                    value: '$quizAttempts',
+                    label: 'Quizzes Attempted',
+                    color: const Color(0xFFFF7043),
+                    lightColor: const Color(0xFFFFEEE8),
+                  ),
+                  statisticCard(
+                    icon: Icons.trending_up_rounded,
+                    value: '${averageScore.round()}%',
+                    label: 'Average Score',
+                    color: const Color(0xFF35A66A),
+                    lightColor: const Color(0xFFE8F7EE),
+                  ),
+                  statisticCard(
+                    icon: Icons.menu_book_rounded,
+                    value: '$completedLessons',
+                    label: 'Completed Lessons',
+                    color: const Color(0xFF8755C7),
+                    lightColor: const Color(0xFFF1EAFE),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 28),
+
+              sectionTitle(
+                'Completed Lessons',
+                Icons.menu_book_rounded,
+              ),
+
+              const SizedBox(height: 14),
+
+              completedLessonsCard(),
+
+              const SizedBox(height: 28),
+
+              sectionTitle(
+                'Recent Quiz Results',
+                Icons.emoji_events_rounded,
+              ),
+
+              const SizedBox(height: 14),
+
+              recentQuizCard(),
+
+              const SizedBox(height: 25),
+
+              const Center(
+                child: Text(
+                  'Keep Learning. Keep Improving!',
+                  style: TextStyle(
+                    color: primary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
