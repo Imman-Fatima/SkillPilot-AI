@@ -9,11 +9,13 @@ class RecordingItem {
   final File file;
   final String category;
   final DateTime date;
+  final bool isPhoto;
 
   RecordingItem({
     required this.file,
     required this.category,
     required this.date,
+    required this.isPhoto,
   });
 }
 
@@ -36,39 +38,58 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
   Future<List<RecordingItem>> loadRecordings() async {
     final appDirectory = await getApplicationDocumentsDirectory();
 
-    final recordingsDirectory = Directory(
-      '${appDirectory.path}/SkillPilotAI/recordings',
-    );
+    final List<RecordingItem> media = [];
 
-    if (!await recordingsDirectory.exists()) {
-      return [];
-    }
+    Future<void> scanFolder(
+        String folderName,
+        bool isPhoto,
+        ) async {
+      final rootDirectory = Directory(
+        '${appDirectory.path}/SkillPilotAI/$folderName',
+      );
 
-    final List<RecordingItem> recordings = [];
+      if (!await rootDirectory.exists()) return;
 
-    await for (final categoryEntity
-    in recordingsDirectory.list(followLinks: false)) {
-      if (categoryEntity is! Directory) continue;
+      await for (final categoryEntity
+      in rootDirectory.list(followLinks: false)) {
+        if (categoryEntity is! Directory) continue;
 
-      final categoryName =
-          categoryEntity.path.split(Platform.pathSeparator).last;
+        final categoryName =
+            categoryEntity.path.split(Platform.pathSeparator).last;
 
-      await for (final entity in categoryEntity.list(followLinks: false)) {
-        if (entity is File &&
-            entity.path.toLowerCase().endsWith('.mp4')) {
-          recordings.add(
+        await for (final entity
+        in categoryEntity.list(followLinks: false)) {
+          if (entity is! File) continue;
+
+          final path = entity.path.toLowerCase();
+
+          final validFile = isPhoto
+              ? (path.endsWith('.jpg') ||
+              path.endsWith('.jpeg') ||
+              path.endsWith('.png') ||
+              path.endsWith('.webp'))
+              : path.endsWith('.mp4');
+
+          if (!validFile) continue;
+
+          media.add(
             RecordingItem(
               file: entity,
               category: categoryName,
               date: await entity.lastModified(),
+              isPhoto: isPhoto,
             ),
           );
         }
       }
     }
 
-    recordings.sort((a, b) => b.date.compareTo(a.date));
-    return recordings;
+    await scanFolder('recordings', false);
+    await scanFolder('photos', true);
+
+    media.sort((a, b) => b.date.compareTo(a.date));
+
+    return media;
   }
 
   void refreshRecordings() {
@@ -77,13 +98,13 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     });
   }
 
-  Future<void> deleteRecording(RecordingItem recording) async {
+  Future<void> deleteRecording(RecordingItem item) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete recording?'),
-        content: const Text(
-          'Are you sure you want to permanently delete this video?',
+        title: Text(item.isPhoto ? 'Delete photo?' : 'Delete video?'),
+        content: Text(
+          'Are you sure you want to permanently delete this ${item.isPhoto ? 'photo' : 'video'}?',
         ),
         actions: [
           TextButton(
@@ -104,20 +125,26 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     if (confirm != true) return;
 
     try {
-      await recording.file.delete();
+      await item.file.delete();
 
       if (!mounted) return;
 
       refreshRecordings();
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Recording deleted successfully.')),
+        SnackBar(
+          content: Text(
+            '${item.isPhoto ? 'Photo' : 'Video'} deleted successfully.',
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete recording.')),
+        const SnackBar(
+          content: Text('Could not delete this file.'),
+        ),
       );
     }
   }
@@ -132,23 +159,6 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     final period = date.hour >= 12 ? 'PM' : 'AM';
 
     return '$day/$month/$year • $hour:$minute $period';
-  }
-
-  IconData categoryIcon(String category) {
-    switch (category.toLowerCase()) {
-      case 'cooking':
-        return Icons.restaurant_outlined;
-      case 'gardening':
-        return Icons.eco_outlined;
-      case 'art & craft':
-        return Icons.palette_outlined;
-      case 'laboratory':
-        return Icons.science_outlined;
-      case 'study & academics':
-        return Icons.menu_book_outlined;
-      default:
-        return Icons.video_library_outlined;
-    }
   }
 
   @override
@@ -167,7 +177,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
           IconButton(
             onPressed: refreshRecordings,
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh recordings',
+            tooltip: 'Refresh',
           ),
         ],
       ),
@@ -175,18 +185,20 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
         future: recordingsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
           if (snapshot.hasError) {
             return const Center(
-              child: Text('Unable to load recordings.'),
+              child: Text('Unable to load saved media.'),
             );
           }
 
-          final recordings = snapshot.data ?? [];
+          final media = snapshot.data ?? [];
 
-          if (recordings.isEmpty) {
+          if (media.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(28),
@@ -201,14 +213,14 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: const Icon(
-                        Icons.video_library_outlined,
+                        Icons.perm_media_outlined,
                         size: 48,
                         color: Color(0xFF1D4E9E),
                       ),
                     ),
                     const SizedBox(height: 22),
                     const Text(
-                      'No recordings yet',
+                      'No saved media yet',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
@@ -217,8 +229,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Your practice videos will appear here '
-                          'after you record them.',
+                      'Your practice photos and videos will appear here after you capture them.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Color(0xFF64748B),
@@ -231,21 +242,27 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
             );
           }
 
+          final photoCount = media.where((item) => item.isPhoto).length;
+          final videoCount = media.length - photoCount;
+
           return RefreshIndicator(
-            onRefresh: () async => refreshRecordings(),
+            onRefresh: () async {
+              refreshRecordings();
+              await recordingsFuture;
+            },
             child: ListView(
               padding: const EdgeInsets.all(18),
               children: [
                 Text(
-                  '${recordings.length} saved '
-                      '${recordings.length == 1 ? 'recording' : 'recordings'}',
+                  '${media.length} saved items  •  $photoCount photos  •  $videoCount videos',
                   style: const TextStyle(
                     color: Color(0xFF64748B),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 14),
-                for (final recording in recordings)
+
+                for (final item in media)
                   Card(
                     color: Colors.white,
                     elevation: 0,
@@ -261,21 +278,42 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                         horizontal: 14,
                         vertical: 9,
                       ),
-                      leading: Container(
-                        height: 50,
-                        width: 50,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE4ECF9),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.play_circle_fill_rounded,
-                          color: Color(0xFF1D4E9E),
-                          size: 31,
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: item.isPhoto
+                            ? Image.file(
+                          item.file,
+                          height: 55,
+                          width: 55,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 55,
+                              width: 55,
+                              color: const Color(0xFFE4ECF9),
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                color: Color(0xFF1D4E9E),
+                              ),
+                            );
+                          },
+                        )
+                            : Container(
+                          height: 55,
+                          width: 55,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE4ECF9),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.play_circle_fill_rounded,
+                            color: Color(0xFF1D4E9E),
+                            size: 33,
+                          ),
                         ),
                       ),
                       title: Text(
-                        recording.category,
+                        '${item.category} ${item.isPhoto ? 'Photo' : 'Video'}',
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF111C33),
@@ -284,7 +322,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                       subtitle: Padding(
                         padding: const EdgeInsets.only(top: 5),
                         child: Text(
-                          formatDate(recording.date),
+                          formatDate(item.date),
                           style: const TextStyle(
                             fontSize: 11,
                             color: Color(0xFF64748B),
@@ -294,7 +332,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
                           if (value == 'delete') {
-                            deleteRecording(recording);
+                            deleteRecording(item);
                           }
                         },
                         itemBuilder: (context) => const [
@@ -302,8 +340,10 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline,
-                                    color: Colors.red),
+                                Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                ),
                                 SizedBox(width: 9),
                                 Text('Delete'),
                               ],
@@ -312,15 +352,27 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                         ],
                       ),
                       onTap: () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => VideoPlayerScreen(
-                              file: recording.file,
-                              category: recording.category,
+                        if (item.isPhoto) {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PhotoViewerScreen(
+                                file: item.file,
+                                category: item.category,
+                              ),
                             ),
-                          ),
-                        );
+                          );
+                        } else {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => VideoPlayerScreen(
+                                file: item.file,
+                                category: item.category,
+                              ),
+                            ),
+                          );
+                        }
 
                         if (mounted) refreshRecordings();
                       },
@@ -334,6 +386,49 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     );
   }
 }
+
+// FULL SCREEN PHOTO VIEWER
+
+class PhotoViewerScreen extends StatelessWidget {
+  final File file;
+  final String category;
+
+  const PhotoViewerScreen({
+    super.key,
+    required this.file,
+    required this.category,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B1F44),
+      appBar: AppBar(
+        title: Text(category),
+        backgroundColor: const Color(0xFF0B1F44),
+        foregroundColor: Colors.white,
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.5,
+          maxScale: 4,
+          child: Image.file(
+            file,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) {
+              return const Text(
+                'Unable to open this photo.',
+                style: TextStyle(color: Colors.white),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// VIDEO PLAYER
 
 class VideoPlayerScreen extends StatefulWidget {
   final File file;
@@ -365,10 +460,17 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           setState(() => hasError = true);
         }
       });
+
+    controller.addListener(updatePlayer);
+  }
+
+  void updatePlayer() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    controller.removeListener(updatePlayer);
     controller.dispose();
     super.dispose();
   }
@@ -377,6 +479,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
     final minutes = duration.inMinutes.toString().padLeft(2, '0');
     final seconds =
     (duration.inSeconds % 60).toString().padLeft(2, '0');
+
     return '$minutes:$seconds';
   }
 
@@ -396,7 +499,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
           style: TextStyle(color: Colors.white),
         )
             : !controller.value.isInitialized
-            ? const CircularProgressIndicator(color: Colors.white)
+            ? const CircularProgressIndicator(
+          color: Colors.white,
+        )
             : Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -421,15 +526,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
               ),
               const SizedBox(height: 12),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment:
+                MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     durationText(controller.value.position),
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                    ),
                   ),
                   Text(
                     durationText(controller.value.duration),
-                    style: const TextStyle(color: Colors.white70),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                    ),
                   ),
                 ],
               ),
@@ -437,13 +547,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 iconSize: 58,
                 color: Colors.white,
                 onPressed: () {
-                  setState(() {
-                    if (controller.value.isPlaying) {
-                      controller.pause();
-                    } else {
-                      controller.play();
-                    }
-                  });
+                  if (controller.value.isPlaying) {
+                    controller.pause();
+                  } else {
+                    controller.play();
+                  }
                 },
                 icon: Icon(
                   controller.value.isPlaying

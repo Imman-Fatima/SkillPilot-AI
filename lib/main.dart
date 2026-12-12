@@ -10,8 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-
-Future<void> main() async {
+import 'ai_camera_practice_screen.dart';
+import 'ai_chatbot_screen.dart';Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(
@@ -195,101 +195,263 @@ class SkillPilotApp extends StatelessWidget {
 // SPLASH SCREEN
 // --------------------------------------------------
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _fade;
+  late Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+
+    _fade = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeIn,
+    );
+
+    _scale = Tween<double>(
+      begin: 0.7,
+      end: 1,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutBack,
+      ),
+    );
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _getStarted() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    const navy = Color(0xFF0B1F44);
+    const primary = Color(0xFF1D4E9E);
+    const orange = Color(0xFFFF8A4C);
+
     return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Color(0xFF07152F),
+              navy,
+              primary,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -90,
+              right: -75,
+              child: Container(
+                height: 260,
+                width: 260,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withAlpha(12),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -100,
+              left: -80,
+              child: Container(
+                height: 280,
+                width: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: orange.withAlpha(20),
+                ),
+              ),
+            ),
+
+            SafeArea(
+              child: FadeTransition(
+                opacity: _fade,
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Row(
-                      children: [
-                        Icon(Icons.psychology_alt_rounded,
-                            color: AppColors.primary, size: 30),
-                        SizedBox(width: 8),
-                        Text(
-                          'SkillPilot AI',
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
+                    const Spacer(flex: 2),
+
+                    ScaleTransition(
+                      scale: _scale,
+                      child: Container(
+                        height: 125,
+                        width: 125,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(20),
+                          borderRadius: BorderRadius.circular(36),
+                          border: Border.all(
+                            color: Colors.white.withAlpha(55),
+                            width: 1.5,
                           ),
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 30),
-                      child: SizedBox(
-                        width: 180,
-                        child: Wrap(
-                          spacing: 14,
-                          runSpacing: 14,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            for (final category in skillCategories)
-                              Container(
-                                height: 82,
-                                width: 82,
-                                decoration: BoxDecoration(
-                                  color: category.color.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(32),
-                                ),
-                                child: Icon(category.icon,
-                                    color: category.color, size: 40),
-                              ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(40),
+                              blurRadius: 30,
+                              offset: const Offset(0, 12),
+                            ),
                           ],
+                        ),
+                        child: const Icon(
+                          Icons.psychology_alt_rounded,
+                          color: Colors.white,
+                          size: 76,
                         ),
                       ),
                     ),
-                    Column(
-                      children: [
-                        const Text(
-                          'Learn Skills.\nPractice. Improve.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.text,
-                            fontSize: 32,
-                            height: 1.2,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Your AI-powered practical learning partner.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.muted),
-                        ),
-                        const SizedBox(height: 28),
-                        FilledButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const LoginScreen(),
+
+                    const SizedBox(height: 35),
+
+                    const Text(
+                      'STUDY BY',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 5,
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    const Text(
+                      'CORTEX',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 43,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3,
+                      ),
+                    ),
+
+                    const SizedBox(height: 17),
+
+                    Container(
+                      height: 3,
+                      width: 55,
+                      decoration: BoxDecoration(
+                        color: orange,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    const Text(
+                      'SkillPilot AI',
+                      style: TextStyle(
+                        color: Color(0xFFFFA66B),
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1,
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    const Text(
+                      'Learn Skills. Practice. Improve.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+
+                    const Spacer(flex: 2),
+
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 58,
+                        child: ElevatedButton(
+                          onPressed: _getStarted,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: navy,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(17),
                             ),
                           ),
-                          child: const Text('Get Started'),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Get Started',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(width: 10),
+                              Icon(Icons.arrow_forward_rounded),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
+
+                    const SizedBox(height: 30),
+
+                    const Text(
+                      'POWERED BY CORTEX',
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 10,
+                        letterSpacing: 2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
+
 
 // --------------------------------------------------
 // SHARED AUTH WIDGETS
@@ -992,7 +1154,24 @@ class _HomeScreenState extends State<HomeScreen> {
           children: pages,
         ),
       ),
-      bottomNavigationBar: NavigationBar(
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF1D4E9E),
+        foregroundColor: Colors.white,
+        elevation: 5,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AIChatbotScreen(onLogout: logout),
+            ),
+          );
+        },
+        icon: const Icon(Icons.auto_awesome_rounded),
+        label: const Text(
+          'Cortex AI',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),      bottomNavigationBar: NavigationBar(
         height: 68,
         selectedIndex: selectedIndex,
         backgroundColor: Colors.white,
@@ -1063,10 +1242,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // HOME PAGE
 
+
   Widget buildHomePage() {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 25),
       children: [
+        // HEADER
         Row(
           children: [
             Expanded(
@@ -1074,7 +1255,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'SKILLPILOT AI',
+                    'STUDY BY CORTEX',
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 11,
@@ -1082,9 +1263,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 8),
                   Text(
-                    'Hello, $firstName',
+                    'Hello, $firstName 👋',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1093,9 +1274,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 5),
                   const Text(
-                    'What skill will you develop today?',
+                    'Ready to learn something new?',
                     style: TextStyle(
                       color: AppColors.muted,
                       fontSize: 12,
@@ -1106,126 +1287,137 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             InkWell(
               onTap: () => setState(() => selectedIndex = 3),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(17),
               child: Container(
-                height: 48,
-                width: 48,
+                height: 49,
+                width: 49,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(17),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: const Icon(
-                  Icons.person_outline_rounded,
+                  Icons.person_rounded,
                   color: AppColors.primary,
-                  size: 26,
+                  size: 27,
                 ),
               ),
             ),
           ],
         ),
 
-        const SizedBox(height: 26),
+        const SizedBox(height: 25),
 
-        // AI PRACTICE FEATURE
-
+        // PREMIUM AI BANNER
         Container(
+          height: 195,
           padding: const EdgeInsets.all(21),
           decoration: BoxDecoration(
-            color: AppColors.dark,
-            borderRadius: BorderRadius.circular(22),
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFF0B1F44),
+                Color(0xFF1D4E9E),
+                Color(0xFF386FC0),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.20),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Stack(
             children: [
-              Row(
+              Positioned(
+                right: -12,
+                top: 5,
+                child: Icon(
+                  Icons.psychology_alt_rounded,
+                  size: 125,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    height: 35,
-                    width: 35,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: const Icon(
-                      Icons.auto_awesome_rounded,
-                      color: Color(0xFF9EC5FF),
-                      size: 19,
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: Color(0xFFFFA66B),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      const Text(
+                        'AI LEARNING STUDIO',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                          letterSpacing: 1.5,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Text(
+                    'Learn. Practice.\nGrow with AI.',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 25,
+                      height: 1.25,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'AI LEARNING STUDIO',
-                    style: TextStyle(
-                      color: Color(0xFFB9D2F8),
-                      fontSize: 10,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w800,
+                  const SizedBox(height: 13),
+                  SizedBox(
+                    height: 39,
+                    child: ElevatedButton(
+                      onPressed: () => setState(() => selectedIndex = 1),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.dark,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Explore Now',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                          SizedBox(width: 7),
+                          Icon(Icons.arrow_forward_rounded, size: 16),
+                        ],
+                      ),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 20),
-              const Text(
-                'Learn by doing.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 7),
-              const Text(
-                'Choose a practical skill and explore its guided learning activities.',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
-                  height: 1.6,
-                ),
-              ),
-              const SizedBox(height: 19),
-              SizedBox(
-                height: 43,
-                child: FilledButton(
-                  onPressed: () => setState(() => selectedIndex = 1),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: AppColors.dark,
-                    minimumSize: const Size(0, 43),
-                    padding: const EdgeInsets.symmetric(horizontal: 17),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Explore learning',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_rounded, size: 16),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 27),
+        const SizedBox(height: 28),
 
         sectionHeading(
-          'Learning areas',
+          'Explore Skills',
           'View all',
           onAction: () => setState(() => selectedIndex = 1),
         ),
 
-        const SizedBox(height: 10),
+        const SizedBox(height: 13),
 
         GridView.builder(
           shrinkWrap: true,
@@ -1233,59 +1425,88 @@ class _HomeScreenState extends State<HomeScreen> {
           itemCount: 4,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            mainAxisExtent: 137,
+            crossAxisSpacing: 13,
+            mainAxisSpacing: 13,
+            mainAxisExtent: 145,
           ),
           itemBuilder: (context, index) {
             return categoryCard(skillCategories[index]);
           },
         ),
 
-        const SizedBox(height: 13),
+        const SizedBox(height: 14),
 
-        categoryListItem(skillCategories[4]),
+        // STUDY SECTION
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFEAF1FF),
+                Color(0xFFF5F0FF),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFDCE5F5)),
+          ),
+          child: InkWell(
+            onTap: () => openCategory(skillCategories[4]),
+            borderRadius: BorderRadius.circular(16),
+            child: Row(
+              children: [
+                Container(
+                  height: 55,
+                  width: 55,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    skillCategories[4].icon,
+                    color: skillCategories[4].color,
+                    size: 29,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    skillCategories[4].name,
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: AppColors.primary,
+                  size: 17,
+                ),
+              ],
+            ),
+          ),
+        ),
 
         const SizedBox(height: 24),
 
-        // LEARNING APPROACH
-
-        Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: const Row(
+        // BOTTOM BRANDING
+        Center(
+          child: Column(
             children: [
               Icon(
-                Icons.lightbulb_outline_rounded,
-                color: AppColors.primary,
-                size: 27,
+                Icons.auto_awesome_rounded,
+                color: AppColors.primary.withValues(alpha: 0.7),
+                size: 22,
               ),
-              SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Practice makes progress',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Build real-world skills one step at a time.',
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 7),
+              const Text(
+                'STUDY BY CORTEX',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
                 ),
               ),
             ],
@@ -1294,6 +1515,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
+
 
   // CATEGORY GRID CARD
 
@@ -2073,7 +2295,24 @@ class CategoryDetailScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 19),
-
+            if (!isStudy) ...[
+              _activityCard(
+                icon: Icons.smart_toy_rounded,
+                title: 'AI Practice',
+                subtitle: 'Practice with camera and get ready for AI feedback',
+                accent: const Color(0xFF1D4E9E),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AICameraPracticeScreen(
+                        categoryName: category.name,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
             if (isStudy) ...[
               _activityCard(
                 icon: Icons.note_alt_rounded,
@@ -2295,7 +2534,7 @@ class CategoryDetailScreen extends StatelessWidget {
 
 
 
-  class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
   @override
