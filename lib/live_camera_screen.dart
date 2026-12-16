@@ -178,7 +178,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF10152F),
+      backgroundColor: const Color(0xFF0A2220),
       appBar: AppBar(
         title: Text(
           '${widget.categoryName} Practice',
@@ -186,7 +186,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: const Color(0xFF25245A),
+        backgroundColor: const Color(0xFF0B3D3A),
         foregroundColor: Colors.white,
       ),
       body: _buildBody(),
@@ -285,7 +285,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
           style: ElevatedButton.styleFrom(
             backgroundColor: _isRecording
                 ? Colors.red
-                : const Color(0xFF5147A8),
+                : const Color(0xFF0F766E),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(
               horizontal: 30,
@@ -323,15 +323,6 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
                   style: TextStyle(
                     color: Colors.greenAccent,
                     fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _recordedVideoPath!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -26,6 +27,9 @@ class _AICameraPracticeScreenState
   bool isInitializing = true;
   bool isRecording = false;
   bool isTakingPhoto = false;
+  bool isAnalyzing = false;
+  bool flashOn = false;
+  String? lastPhotoPath;
 
   String status = 'Initializing camera...';
 
@@ -180,6 +184,7 @@ class _AICameraPracticeScreenState
       if (!mounted) return;
 
       setState(() {
+        lastPhotoPath = savedPath;
         isTakingPhoto = false;
         status = 'Photo saved successfully!';
       });
@@ -270,6 +275,67 @@ class _AICameraPracticeScreenState
     }
   }
 
+  Future<void> toggleFlash() async {
+    try {
+      await controller?.setFlashMode(flashOn ? FlashMode.off : FlashMode.torch);
+      if (mounted) setState(() => flashOn = !flashOn);
+    } catch (_) {
+      if (mounted) setState(() => status = 'Flash not available');
+    }
+  }
+
+  Future<void> getFeedback() async {
+    final path = lastPhotoPath;
+    if (path == null || isAnalyzing) return;
+
+    setState(() {
+      isAnalyzing = true;
+      status = 'Cortex is checking your work...';
+    });
+
+    String answer;
+    try {
+      final model = FirebaseAI.googleAI()
+          .generativeModel(model: 'gemini-3.5-flash-lite');
+      final bytes = await File(path).readAsBytes();
+      final response = await model.generateContent([
+        Content.multi([
+          TextPart(
+              'You are Cortex, a practical skills tutor. The learner is '
+                  'practising ${widget.categoryName}. In plain text without '
+                  'markdown, say what you see, one thing done well, one thing to '
+                  'improve and any safety tip. If unsure, say so.'),
+          InlineDataPart('image/jpeg', bytes),
+        ]),
+      ]);
+      answer = response.text ?? 'No feedback received.';
+    } catch (e) {
+      debugPrint('Photo feedback failed: $e');
+      answer = 'Could not get feedback. Please check your internet.';
+    }
+
+    if (!mounted) return;
+    setState(() {
+      isAnalyzing = false;
+      status = 'Camera ready';
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ConstrainedBox(
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * .7),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 30),
+          child: SelectableText(answer,
+              style: const TextStyle(fontSize: 15, height: 1.5)),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     controller?.dispose();
@@ -279,15 +345,22 @@ class _AICameraPracticeScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1F44),
+      backgroundColor: const Color(0xFF0B3D3A),
       appBar: AppBar(
         title: const Text(
-          'AI Camera Practice',
+          'AI Camera',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF0B1F44),
+        backgroundColor: const Color(0xFF0B3D3A),
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Flash',
+            onPressed: isInitializing ? null : toggleFlash,
+            icon: Icon(flashOn ? Icons.flash_on : Icons.flash_off),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -353,7 +426,7 @@ class _AICameraPracticeScreenState
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF17233D),
+                          color: Color(0xFF0B3D3A),
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -373,7 +446,7 @@ class _AICameraPracticeScreenState
                         Icons.flip_camera_ios_rounded,
                       ),
                       iconSize: 29,
-                      color: const Color(0xFF1D4E9E),
+                      color: const Color(0xFF0F766E),
                     ),
                     GestureDetector(
                       onTap: isInitializing ||
@@ -387,7 +460,7 @@ class _AICameraPracticeScreenState
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFF1D4E9E),
+                            color: const Color(0xFF0F766E),
                             width: 4,
                           ),
                         ),
@@ -396,7 +469,7 @@ class _AICameraPracticeScreenState
                             height: 52,
                             width: 52,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF1D4E9E),
+                              color: Color(0xFF0F766E),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -417,20 +490,23 @@ class _AICameraPracticeScreenState
                       iconSize: 31,
                       color: isRecording
                           ? Colors.red
-                          : const Color(0xFF1D4E9E),
+                          : const Color(0xFF0F766E),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Switch Camera       Capture Photo       Record Video',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFF64748B),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
+                if (lastPhotoPath != null)
+                  FilledButton.icon(
+                    onPressed: isAnalyzing ? null : getFeedback,
+                    icon: isAnalyzing
+                        ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                        : const Icon(Icons.auto_awesome_rounded),
+                    label: const Text('Get AI Feedback'),
                   ),
-                ),
               ],
             ),
           ),

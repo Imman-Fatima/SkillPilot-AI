@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'app_theme.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
@@ -28,6 +29,7 @@ class MyRecordingsScreen extends StatefulWidget {
 
 class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
   late Future<List<RecordingItem>> recordingsFuture;
+  String filter = 'All';
 
   @override
   void initState() {
@@ -149,6 +151,122 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
     }
   }
 
+  Future<void> openItem(RecordingItem item) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => item.isPhoto
+            ? PhotoViewerScreen(file: item.file, category: item.category)
+            : VideoPlayerScreen(file: item.file, category: item.category),
+      ),
+    );
+    if (mounted) refreshRecordings();
+  }
+
+  Future<void> renameRecording(RecordingItem item) async {
+    final fileName = item.file.path.split(Platform.pathSeparator).last;
+    final dot = fileName.lastIndexOf('.');
+    final baseName = dot > 0 ? fileName.substring(0, dot) : fileName;
+    final extension = dot > 0 ? fileName.substring(dot) : '';
+
+    final controller = TextEditingController(text: baseName);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Rename'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (newName == null || newName.isEmpty || newName == baseName) return;
+
+    final safe = newName.replaceAll(RegExp(r'[<>:"/\\|?*]'), '_');
+    final target =
+        '${item.file.parent.path}${Platform.pathSeparator}$safe$extension';
+
+    String message;
+    try {
+      if (await File(target).exists()) {
+        message = 'A file with this name already exists.';
+      } else {
+        await item.file.rename(target);
+        message = 'Renamed successfully.';
+        if (mounted) refreshRecordings();
+      }
+    } catch (_) {
+      message = 'Could not rename this file.';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String sizeText(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  Future<void> showDetails(RecordingItem item) async {
+    final size = await item.file.length();
+    if (!mounted) return;
+
+    Widget row(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 78,
+            child: Text(label,
+                style: const TextStyle(
+                    color: kMuted, fontWeight: FontWeight.w600)),
+          ),
+          Expanded(
+            child: Text(value,
+                style: TextStyle(
+                    color: cText, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Details'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row('Name', item.file.path.split(Platform.pathSeparator).last),
+            row('Skill', item.category),
+            row('Type', item.isPhoto ? 'Photo' : 'Video'),
+            row('Size', sizeText(size)),
+            row('Date', formatDate(item.date)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   String formatDate(DateTime date) {
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
@@ -164,14 +282,13 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         title: const Text(
           'My Recordings',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF111C33),
+        backgroundColor: const Color(0xFF0B3D3A),
+        foregroundColor: Colors.white,
         elevation: 0,
         actions: [
           IconButton(
@@ -209,31 +326,22 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                       height: 100,
                       width: 100,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE4ECF9),
+                        color: cSoft,
                         borderRadius: BorderRadius.circular(30),
                       ),
                       child: const Icon(
                         Icons.perm_media_outlined,
                         size: 48,
-                        color: Color(0xFF1D4E9E),
+                        color: Color(0xFF0F766E),
                       ),
                     ),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'No saved media yet',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF111C33),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Your practice photos and videos will appear here after you capture them.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Color(0xFF64748B),
-                        height: 1.5,
+                        color: cText,
                       ),
                     ),
                   ],
@@ -244,6 +352,12 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
 
           final photoCount = media.where((item) => item.isPhoto).length;
           final videoCount = media.length - photoCount;
+
+          final visible = media
+              .where((item) =>
+          filter == 'All' ||
+              (filter == 'Photos' ? item.isPhoto : !item.isPhoto))
+              .toList();
 
           return RefreshIndicator(
             onRefresh: () async {
@@ -260,17 +374,29 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final name in const ['All', 'Photos', 'Videos'])
+                      ChoiceChip(
+                        label: Text(name),
+                        selected: filter == name,
+                        onSelected: (_) => setState(() => filter = name),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 14),
 
-                for (final item in media)
+                for (final item in visible)
                   Card(
-                    color: Colors.white,
+                    color: cCard,
                     elevation: 0,
                     margin: const EdgeInsets.only(bottom: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
-                      side: const BorderSide(
-                        color: Color(0xFFE2E8F0),
+                      side: BorderSide(
+                        color: cBorder,
                       ),
                     ),
                     child: ListTile(
@@ -290,10 +416,10 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                             return Container(
                               height: 55,
                               width: 55,
-                              color: const Color(0xFFE4ECF9),
+                              color: cSoft,
                               child: const Icon(
                                 Icons.broken_image_outlined,
-                                color: Color(0xFF1D4E9E),
+                                color: Color(0xFF0F766E),
                               ),
                             );
                           },
@@ -302,21 +428,21 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                           height: 55,
                           width: 55,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE4ECF9),
+                            color: cSoft,
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: const Icon(
                             Icons.play_circle_fill_rounded,
-                            color: Color(0xFF1D4E9E),
+                            color: Color(0xFF0F766E),
                             size: 33,
                           ),
                         ),
                       ),
                       title: Text(
                         '${item.category} ${item.isPhoto ? 'Photo' : 'Video'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF111C33),
+                          color: cText,
                         ),
                       ),
                       subtitle: Padding(
@@ -330,25 +456,38 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                         ),
                       ),
                       trailing: PopupMenuButton<String>(
+                        icon: const Icon(Icons.more_vert_rounded,
+                            color: kMuted),
+                        shape: menuShape(),
                         onSelected: (value) {
-                          if (value == 'delete') {
-                            deleteRecording(item);
+                          switch (value) {
+                            case 'open':
+                              openItem(item);
+                              break;
+                            case 'rename':
+                              renameRecording(item);
+                              break;
+                            case 'details':
+                              showDetails(item);
+                              break;
+                            case 'delete':
+                              deleteRecording(item);
+                              break;
                           }
                         },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.red,
-                                ),
-                                SizedBox(width: 9),
-                                Text('Delete'),
-                              ],
-                            ),
-                          ),
+                        itemBuilder: (context) => [
+                          menuEntry(
+                              'open',
+                              item.isPhoto
+                                  ? Icons.image_outlined
+                                  : Icons.play_circle_outline_rounded,
+                              item.isPhoto ? 'View photo' : 'Play video'),
+                          menuEntry('rename', Icons.edit_outlined, 'Rename'),
+                          menuEntry(
+                              'details', Icons.info_outline_rounded, 'Details'),
+                          const PopupMenuDivider(),
+                          menuEntry('delete', Icons.delete_outline, 'Delete',
+                              danger: true),
                         ],
                       ),
                       onTap: () async {
@@ -402,10 +541,10 @@ class PhotoViewerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1F44),
+      backgroundColor: const Color(0xFF0B3D3A),
       appBar: AppBar(
         title: Text(category),
-        backgroundColor: const Color(0xFF0B1F44),
+        backgroundColor: const Color(0xFF0B3D3A),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -486,10 +625,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1F44),
+      backgroundColor: const Color(0xFF0B3D3A),
       appBar: AppBar(
         title: Text(widget.category),
-        backgroundColor: const Color(0xFF0B1F44),
+        backgroundColor: const Color(0xFF0B3D3A),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -519,7 +658,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                 controller,
                 allowScrubbing: true,
                 colors: const VideoProgressColors(
-                  playedColor: Color(0xFFFF8A4C),
+                  playedColor: Color(0xFFF59E0B),
                   bufferedColor: Colors.white38,
                   backgroundColor: Colors.white24,
                 ),

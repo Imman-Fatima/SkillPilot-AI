@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -11,30 +14,43 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ai_camera_practice_screen.dart';
-import 'ai_chatbot_screen.dart';Future<void> main() async {
+import 'ai_chatbot_screen.dart';
+import 'app_theme.dart';
+import 'app_stats.dart';
+import 'ai_quiz_screen.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  await FirebaseAppCheck.instance.activate(
+    providerAndroid: const AndroidDebugProvider(),
+  );
+
   await GoogleSignIn.instance.initialize();
+  await loadSavedTheme();
 
   runApp(const SkillPilotApp());
 }
+
+
 
 // --------------------------------------------------
 // THEME COLORS (change colors here)
 // --------------------------------------------------
 
 class AppColors {
-  static const Color primary = Color(0xFF1D4E9E);
-  static const Color dark = Color(0xFF0B1F44);
-  static const Color accent = Color(0xFFFF8A4C);
-  static const Color bg = Color(0xFFF5F7FB);
-  static const Color text = Color(0xFF111C33);
-  static const Color muted = Color(0xFF64748B);
-  static const Color soft = Color(0xFFE4ECF9);
-  static const Color border = Color(0xFFE2E8F0);
+  static const Color primary = kTeal;
+  static const Color dark = kDeep;
+  static const Color accent = Color(0xFFF59E0B);
+  static Color get bg => cBg;
+  static Color get text => cText;
+  static Color get muted => cMuted;
+  static Color get soft => cSoft;
+  static Color get border => cBorder;
 }
 
 // --------------------------------------------------
@@ -43,15 +59,11 @@ class AppColors {
 
 class SkillCategory {
   final String name;
-  final String subtitle;
-  final String description;
   final IconData icon;
   final Color color;
 
   const SkillCategory({
     required this.name,
-    required this.subtitle,
-    required this.description,
     required this.icon,
     required this.color,
   });
@@ -60,43 +72,28 @@ class SkillCategory {
 const List<SkillCategory> skillCategories = [
   SkillCategory(
     name: 'Cooking',
-    subtitle: 'Kitchen skills',
-    description:
-    'Build confidence in the kitchen with guided recipes, food preparation basics, cooking techniques and safe kitchen habits.',
     icon: Icons.restaurant_outlined,
     color: Color(0xFFE8664A),
   ),
   SkillCategory(
     name: 'Gardening',
-    subtitle: 'Grow with confidence',
-    description:
-    'Discover plant care, soil preparation, watering routines, seed growing and ways to keep a healthy garden.',
     icon: Icons.eco_outlined,
     color: Color(0xFF2F8F5B),
   ),
   SkillCategory(
     name: 'Art & Craft',
-    subtitle: 'Create something new',
-    description:
-    'Explore creative projects through drawing, colours, paper craft, design techniques and step-by-step making activities.',
     icon: Icons.palette_outlined,
-    color: Color(0xFF8A63C9),
+    color: Color(0xFF2F9E94),
   ),
   SkillCategory(
     name: 'Laboratory',
-    subtitle: 'Explore experiments',
-    description:
-    'Understand laboratory tools, observation, measurement, experiment procedures and essential lab safety concepts.',
     icon: Icons.science_outlined,
     color: Color(0xFF2E86B8),
   ),
   SkillCategory(
     name: 'Study & Academics',
-    subtitle: 'Learn and revise',
-    description:
-    'Organise study topics, revise key concepts, practise questions and strengthen the subjects you want to improve.',
     icon: Icons.menu_book_outlined,
-    color: Color(0xFFC98A1E),
+    color: Color(0xFFB45309),
   ),
 ];
 
@@ -126,69 +123,47 @@ Future<UserCredential> authenticateWithGoogle() async {
 // APP
 // --------------------------------------------------
 
-class SkillPilotApp extends StatelessWidget {
+class SkillPilotApp extends StatefulWidget {
   const SkillPilotApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(30),
-    );
+  State<SkillPilotApp> createState() => _SkillPilotAppState();
+}
 
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SkillPilot AI',
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-        scaffoldBackgroundColor: AppColors.bg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          primary: AppColors.primary,
-        ),
-        navigationBarTheme: NavigationBarThemeData(
-          iconTheme: WidgetStateProperty.resolveWith(
-                (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? Colors.white
-                  : AppColors.muted,
-            ),
-          ),
-          labelTextStyle: WidgetStateProperty.resolveWith(
-                (states) => TextStyle(
-              fontSize: 12,
-              fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w800
-                  : FontWeight.w500,
-              color: states.contains(WidgetState.selected)
-                  ? AppColors.dark
-                  : AppColors.muted,
-            ),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(54),
-            shape: shape,
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(54),
-            foregroundColor: AppColors.text,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: AppColors.border),
-            shape: shape,
-          ),
-        ),
-      ),
-      home: const SplashScreen(),
-    );
+class _SkillPilotAppState extends State<SkillPilotApp> {
+  @override
+  void initState() {
+    super.initState();
+    themeNotifier.addListener(onThemeChanged);
   }
+
+  @override
+  void dispose() {
+    themeNotifier.removeListener(onThemeChanged);
+    super.dispose();
+  }
+
+  // Colours are read at build time, so every screen is rebuilt once.
+  void onThemeChanged() {
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void rebuild(Element element) {
+        element.markNeedsBuild();
+        element.visitChildren(rebuild);
+      }
+
+      (context as Element).visitChildren(rebuild);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'SkillPilot AI',
+    theme: skillPilotTheme(dark: isDarkMode),
+    home: const SplashScreen(),
+  );
 }
 
 // --------------------------------------------------
@@ -242,210 +217,80 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _getStarted() {
+    final user = FirebaseAuth.instance.currentUser;
+    final signedIn = user != null && user.emailVerified;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => const LoginScreen(),
+        builder: (_) => signedIn ? const HomeScreen() : const LoginScreen(),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const navy = Color(0xFF0B1F44);
-    const primary = Color(0xFF1D4E9E);
-    const orange = Color(0xFFFF8A4C);
-
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color(0xFF07152F),
-              navy,
-              primary,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -90,
-              right: -75,
-              child: Container(
-                height: 260,
-                width: 260,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withAlpha(12),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -100,
-              left: -80,
-              child: Container(
-                height: 280,
-                width: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: orange.withAlpha(20),
-                ),
-              ),
-            ),
-
-            SafeArea(
-              child: FadeTransition(
-                opacity: _fade,
-                child: Column(
-                  children: [
-                    const Spacer(flex: 2),
-
-                    ScaleTransition(
-                      scale: _scale,
-                      child: Container(
-                        height: 125,
-                        width: 125,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withAlpha(20),
-                          borderRadius: BorderRadius.circular(36),
-                          border: Border.all(
-                            color: Colors.white.withAlpha(55),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(40),
-                              blurRadius: 30,
-                              offset: const Offset(0, 12),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.psychology_alt_rounded,
-                          color: Colors.white,
-                          size: 76,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 35),
-
-                    const Text(
-                      'STUDY BY',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 5,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    const Text(
-                      'CORTEX',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 43,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                      ),
-                    ),
-
-                    const SizedBox(height: 17),
-
-                    Container(
-                      height: 3,
-                      width: 55,
+        decoration: const BoxDecoration(gradient: kGradient),
+        child: SafeArea(
+          child: FadeTransition(
+            opacity: _fade,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                children: [
+                  const Spacer(flex: 2),
+                  ScaleTransition(
+                    scale: _scale,
+                    child: Container(
+                      height: 130,
+                      width: 130,
                       decoration: BoxDecoration(
-                        color: orange,
-                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(40),
+                        boxShadow: const [
+                          BoxShadow(
+                              color: Color(0x55000000),
+                              blurRadius: 30,
+                              offset: Offset(0, 14)),
+                        ],
                       ),
+                      child: const Icon(Icons.psychology_alt_rounded,
+                          color: kTeal, size: 80),
                     ),
-
-                    const SizedBox(height: 18),
-
-                    const Text(
-                      'SkillPilot AI',
+                  ),
+                  const SizedBox(height: 32),
+                  const Text('SkillPilot AI',
                       style: TextStyle(
-                        color: Color(0xFFFFA66B),
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    const Text(
-                      'Learn Skills. Practice. Improve.',
-                      textAlign: TextAlign.center,
+                          color: Colors.white,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  const Text('STUDY BY CORTEX',
                       style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        letterSpacing: 0.4,
-                      ),
+                          color: Colors.white70,
+                          fontSize: 12,
+                          letterSpacing: 4,
+                          fontWeight: FontWeight.w700)),
+                  const Spacer(flex: 2),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: FilledButton.icon(
+                      onPressed: _getStarted,
+                      style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: kDeep),
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text('Get Started'),
                     ),
-
-                    const Spacer(flex: 2),
-
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                      ),
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: ElevatedButton(
-                          onPressed: _getStarted,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: navy,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(17),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Get Started',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(width: 10),
-                              Icon(Icons.arrow_forward_rounded),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    const Text(
-                      'POWERED BY CORTEX',
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 10,
-                        letterSpacing: 2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 36),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -459,69 +304,61 @@ class _SplashScreenState extends State<SplashScreen>
 
 class AuthLayout extends StatelessWidget {
   final String title;
-  final String subtitle;
   final List<Widget> children;
 
   const AuthLayout({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.children,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.dark,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 24, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const BackButton(color: Colors.white),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12),
+      body: Container(
+        decoration: const BoxDecoration(gradient: kGradient),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              if (Navigator.canPop(context))
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: BackButton(color: Colors.white),
+                ),
+              const SizedBox(height: 14),
+              const CircleAvatar(
+                radius: 34,
+                backgroundColor: Colors.white,
+                child: Icon(Icons.psychology_alt_rounded,
+                    size: 42, color: kTeal),
+              ),
+              const SizedBox(height: 12),
+              Text(title,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 22),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: cBg,
+                    borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(34)),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 29,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          style: const TextStyle(color: Colors.white70),
-                        ),
-                      ],
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
                     ),
                   ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.bg,
-                  borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(34)),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 30, 24, 30),
-                  child: Column(children: children),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -540,23 +377,15 @@ InputDecoration inputDecoration(String label, IconData icon) {
     labelText: label,
     prefixIcon: Icon(icon, color: AppColors.primary),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: cCard,
     border: border(AppColors.border),
     enabledBorder: border(AppColors.border),
     focusedBorder: border(AppColors.primary, 1.6),
   );
 }
 
-Widget buttonLoader() {
-  return const SizedBox(
-    height: 23,
-    width: 23,
-    child: CircularProgressIndicator(strokeWidth: 2.5),
-  );
-}
-
 Widget orDivider() {
-  return const Padding(
+  return Padding(
     padding: EdgeInsets.symmetric(vertical: 18),
     child: Row(
       children: [
@@ -783,8 +612,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
-      title: 'Welcome Back!',
-      subtitle: 'Sign in to continue your learning journey.',
+      title: 'Welcome Back',
       children: [
         TextField(
           controller: emailController,
@@ -813,9 +641,11 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(
-          onPressed: isLoading ? null : login,
-          child: isLoading ? buttonLoader() : const Text('Login'),
+        GradientButton(
+          label: 'Login',
+          icon: Icons.login_rounded,
+          loading: isLoading,
+          onPressed: login,
         ),
         orDivider(),
         googleSignInButton(isLoading: isLoading, onPressed: loginWithGoogle),
@@ -832,7 +662,7 @@ class _LoginScreenState extends State<LoginScreen> {
             context,
             MaterialPageRoute(builder: (_) => const SignUpScreen()),
           ),
-          child: const Text('New to SkillPilot AI? Create an Account'),
+          child: const Text('Create an Account'),
         ),
       ],
     );
@@ -1017,7 +847,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     return AuthLayout(
       title: 'Create Account',
-      subtitle: 'Start your practical learning journey!',
       children: [
         TextField(
           controller: nameController,
@@ -1060,9 +889,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        FilledButton(
-          onPressed: isLoading ? null : createAccount,
-          child: isLoading ? buttonLoader() : const Text('Create Account'),
+        GradientButton(
+          label: 'Create Account',
+          icon: Icons.person_add_alt_1_rounded,
+          loading: isLoading,
+          onPressed: createAccount,
         ),
         orDivider(),
         googleSignInButton(isLoading: isLoading, onPressed: signupWithGoogle),
@@ -1090,6 +921,94 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
+  String searchQuery = '';
+  String? photoPath;
+
+  @override
+  void initState() {
+    super.initState();
+    loadPhoto();
+  }
+
+  Future<void> loadPhoto() async {
+    final prefs = await SharedPreferences.getInstance();
+    final path = prefs.getString(profilePhotoKey);
+    if (path != null && File(path).existsSync()) {
+      if (mounted) setState(() => photoPath = path);
+    }
+  }
+
+  Future<void> pickPhoto() async {
+    try {
+      final result = await FilePicker.pickFiles(type: FileType.image);
+      if (result.isEmpty) return;
+      final picked = result.first;
+      if (picked.path == null) return;
+      final dir = await getApplicationDocumentsDirectory();
+      final saved = await File(picked.path!).copy(
+          '${dir.path}/profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(profilePhotoKey, saved.path);
+      if (mounted) setState(() => photoPath = saved.path);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not pick the photo.')),
+      );
+    }
+  }
+
+  Future<void> removePhoto() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(profilePhotoKey);
+    if (mounted) setState(() => photoPath = null);
+  }
+
+  void photoMenu() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded,
+                  color: AppColors.primary),
+              title: Text('Choose photo', style: TextStyle(color: cText)),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                pickPhoto();
+              },
+            ),
+            if (photoPath != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline_rounded,
+                    color: Color(0xFFE5484D)),
+                title: const Text('Remove photo',
+                    style: TextStyle(color: Color(0xFFE5484D))),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  removePhoto();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void openScreen(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   bool get isGuest => FirebaseAuth.instance.currentUser == null;
 
@@ -1142,12 +1061,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final pages = [
       buildHomePage(),
       buildExplorePage(),
+      buildPracticePage(),
       buildProgressPage(),
       buildProfilePage(),
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       body: SafeArea(
         child: IndexedStack(
           index: selectedIndex,
@@ -1155,8 +1074,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF1D4E9E),
-        foregroundColor: Colors.white,
+        backgroundColor: kGold,
+        foregroundColor: kDeep,
         elevation: 5,
         onPressed: () {
           Navigator.push(
@@ -1172,39 +1091,45 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),      bottomNavigationBar: NavigationBar(
-        height: 68,
-        selectedIndex: selectedIndex,
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFE8EFFB),
-        onDestinationSelected: (index) {
-          setState(() => selectedIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon:
-            Icon(Icons.explore_rounded, color: AppColors.primary),
-            label: 'Explore',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.analytics_outlined),
-            selectedIcon:
-            Icon(Icons.analytics_rounded, color: AppColors.primary),
-            label: 'Progress',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon:
-            Icon(Icons.person_rounded, color: AppColors.primary),
-            label: 'Profile',
-          ),
-        ],
-      ),
+      height: 68,
+      selectedIndex: selectedIndex,
+      backgroundColor: cCard,
+      indicatorColor: AppColors.soft,
+      onDestinationSelected: (index) {
+        setState(() => selectedIndex = index);
+      },
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
+          label: 'Home',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.explore_outlined),
+          selectedIcon:
+          Icon(Icons.explore_rounded, color: AppColors.primary),
+          label: 'Explore',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.center_focus_weak_rounded),
+          selectedIcon: Icon(Icons.center_focus_strong_rounded,
+              color: AppColors.primary),
+          label: 'Practice',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.analytics_outlined),
+          selectedIcon:
+          Icon(Icons.analytics_rounded, color: AppColors.primary),
+          label: 'Progress',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline_rounded),
+          selectedIcon:
+          Icon(Icons.person_rounded, color: AppColors.primary),
+          label: 'Profile',
+        ),
+      ],
+    ),
     );
   }
 
@@ -1217,7 +1142,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColors.text,
@@ -1245,272 +1170,164 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget buildHomePage() {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 25),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 90),
       children: [
-        // HEADER
         Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'STUDY BY CORTEX',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 11,
-                      letterSpacing: 2,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Hello, $firstName 👋',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Ready to learn something new?',
-                    style: TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Hello, $firstName 👋',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
-            InkWell(
-              onTap: () => setState(() => selectedIndex = 3),
-              borderRadius: BorderRadius.circular(17),
-              child: Container(
-                height: 49,
-                width: 49,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: AppColors.primary,
-                  size: 27,
-                ),
-              ),
+            IconButton.filledTonal(
+              tooltip: 'Notifications',
+              onPressed: () => openScreen(const NotificationsScreen()),
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
+            const SizedBox(width: 6),
+            IconButton.filledTonal(
+              tooltip: 'Profile',
+              onPressed: () => setState(() => selectedIndex = 4),
+              icon: const Icon(Icons.person_rounded),
             ),
           ],
         ),
-
-        const SizedBox(height: 25),
-
-        // PREMIUM AI BANNER
+        const SizedBox(height: 18),
         Container(
-          height: 195,
-          padding: const EdgeInsets.all(21),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF0B1F44),
-                Color(0xFF1D4E9E),
-                Color(0xFF386FC0),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(25),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.20),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            gradient: kGradient,
+            borderRadius: BorderRadius.circular(26),
           ),
-          child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Positioned(
-                right: -12,
-                top: 5,
-                child: Icon(
-                  Icons.psychology_alt_rounded,
-                  size: 125,
-                  color: Colors.white.withValues(alpha: 0.10),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const Row(
                 children: [
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: Color(0xFFFFA66B),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 9),
-                      const Text(
-                        'AI LEARNING STUDIO',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          letterSpacing: 1.5,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  const Text(
-                    'Learn. Practice.\nGrow with AI.',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      height: 1.25,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 13),
-                  SizedBox(
-                    height: 39,
-                    child: ElevatedButton(
-                      onPressed: () => setState(() => selectedIndex = 1),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.dark,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Explore Now',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                          SizedBox(width: 7),
-                          Icon(Icons.arrow_forward_rounded, size: 16),
-                        ],
+                  Expanded(
+                    child: Text(
+                      'Learn. Practice.\nGrow with AI.',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        height: 1.25,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
+                  Icon(Icons.psychology_alt_rounded,
+                      size: 70, color: Colors.white24),
                 ],
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => setState(() => selectedIndex = 2),
+                style: FilledButton.styleFrom(
+                  backgroundColor: kGold,
+                  foregroundColor: kDeep,
+                  minimumSize: const Size(64, 44),
+                ),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('Start Practice'),
               ),
             ],
           ),
         ),
-
-        const SizedBox(height: 28),
-
+        const SizedBox(height: 18),
+        const StreakCard(),
+        const SizedBox(height: 22),
+        sectionHeading('Quick Actions', ''),
+        const SizedBox(height: 12),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: .98,
+          children: [
+            GridAction(
+              icon: Icons.camera_alt_rounded,
+              label: 'AI Camera',
+              color: AppColors.primary,
+              onTap: () => openScreen(const AICameraPracticeScreen()),
+            ),
+            GridAction(
+              icon: Icons.auto_awesome_rounded,
+              label: 'Ask Cortex',
+              color: kGold,
+              onTap: () => openScreen(AIChatbotScreen(onLogout: logout)),
+            ),
+            GridAction(
+              icon: Icons.bolt_rounded,
+              label: 'AI Quiz',
+              color: kGoldDark,
+              onTap: () => openScreen(const AiQuizScreen()),
+            ),
+            GridAction(
+              icon: Icons.quiz_rounded,
+              label: 'Quiz',
+              color: kMint,
+              onTap: () => openScreen(const StudyQuizScreen()),
+            ),
+            GridAction(
+              icon: Icons.note_alt_rounded,
+              label: 'Notes',
+              color: const Color(0xFF2F9E6E),
+              onTap: () => openScreen(const StudyNotesScreen()),
+            ),
+            GridAction(
+              icon: Icons.video_library_rounded,
+              label: 'Recordings',
+              color: const Color(0xFF2E86B8),
+              onTap: () => openScreen(const MyRecordingsScreen()),
+            ),
+            GridAction(
+              icon: Icons.menu_book_rounded,
+              label: 'Resources',
+              color: const Color(0xFF3FA79B),
+              onTap: () => openScreen(const LearningResourcesScreen()),
+            ),
+            GridAction(
+              icon: Icons.star_rounded,
+              label: 'Saved',
+              color: kGold,
+              onTap: () => openScreen(const SavedSkillsScreen()),
+            ),
+            GridAction(
+              icon: Icons.insights_rounded,
+              label: 'History',
+              color: AppColors.primary,
+              onTap: () => openScreen(const QuizHistoryScreen()),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
         sectionHeading(
           'Explore Skills',
           'View all',
           onAction: () => setState(() => selectedIndex = 1),
         ),
-
-        const SizedBox(height: 13),
-
+        const SizedBox(height: 10),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: 4,
+          itemCount: skillCategories.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 13,
             mainAxisSpacing: 13,
-            mainAxisExtent: 145,
+            mainAxisExtent: 120,
           ),
-          itemBuilder: (context, index) {
-            return categoryCard(skillCategories[index]);
-          },
-        ),
-
-        const SizedBox(height: 14),
-
-        // STUDY SECTION
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFFEAF1FF),
-                Color(0xFFF5F0FF),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFDCE5F5)),
-          ),
-          child: InkWell(
-            onTap: () => openCategory(skillCategories[4]),
-            borderRadius: BorderRadius.circular(16),
-            child: Row(
-              children: [
-                Container(
-                  height: 55,
-                  width: 55,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    skillCategories[4].icon,
-                    color: skillCategories[4].color,
-                    size: 29,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    skillCategories[4].name,
-                    style: const TextStyle(
-                      color: AppColors.text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: AppColors.primary,
-                  size: 17,
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // BOTTOM BRANDING
-        Center(
-          child: Column(
-            children: [
-              Icon(
-                Icons.auto_awesome_rounded,
-                color: AppColors.primary.withValues(alpha: 0.7),
-                size: 22,
-              ),
-              const SizedBox(height: 7),
-              const Text(
-                'STUDY BY CORTEX',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
-                ),
-              ),
-            ],
-          ),
+          itemBuilder: (context, index) =>
+              categoryCard(skillCategories[index]),
         ),
       ],
     );
@@ -1521,7 +1338,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget categoryCard(SkillCategory category) {
     return Material(
-      color: Colors.white,
+      color: cCard,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: () => openCategory(category),
@@ -1553,20 +1370,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 category.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontWeight: FontWeight.w800,
                   fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                category.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 10,
                 ),
               ),
             ],
@@ -1579,10 +1386,15 @@ class _HomeScreenState extends State<HomeScreen> {
   // EXPLORE PAGE
 
   Widget buildExplorePage() {
+    final matches = skillCategories
+        .where((c) =>
+        c.name.toLowerCase().contains(searchQuery.toLowerCase()))
+        .toList();
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 90),
       children: [
-        const Text(
+        Text(
           'Explore',
           style: TextStyle(
             color: AppColors.text,
@@ -1590,14 +1402,82 @@ class _HomeScreenState extends State<HomeScreen> {
             fontWeight: FontWeight.w900,
           ),
         ),
-        const SizedBox(height: 5),
-        const Text(
-          'Discover a skill and start learning.',
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+        const SizedBox(height: 16),
+        TextField(
+          onChanged: (value) => setState(() => searchQuery = value.trim()),
+          decoration: inputDecoration('Search skills', Icons.search_rounded),
         ),
-        const SizedBox(height: 24),
-        for (final category in skillCategories)
-          categoryListItem(category),
+        const SizedBox(height: 18),
+        if (matches.isEmpty)
+          const Center(child: Text('No skill found'))
+        else
+          for (final category in matches) categoryListItem(category),
+      ],
+    );
+  }
+
+  // AI PRACTICE PAGE
+
+  Widget buildPracticePage() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 90),
+      children: [
+        Text(
+          'AI Practice',
+          style: TextStyle(
+            color: AppColors.text,
+            fontSize: 26,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 18),
+        for (final category in skillCategories.take(4)) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: softCard(),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Icon(category.icon, color: category.color),
+                    const SizedBox(width: 10),
+                    Text(
+                      category.name,
+                      style: TextStyle(
+                        color: AppColors.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => openScreen(AICameraPracticeScreen(
+                            categoryName: category.name)),
+                        icon: const Icon(Icons.camera_alt_rounded, size: 19),
+                        label: const Text('AI Camera'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => openScreen(
+                            LiveCameraScreen(categoryName: category.name)),
+                        icon: const Icon(Icons.videocam_rounded, size: 19),
+                        label: const Text('Record'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1607,7 +1487,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 11),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(color: AppColors.border),
       ),
@@ -1632,13 +1512,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         title: Text(
           category.name,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.text,
             fontSize: 13,
             fontWeight: FontWeight.w800,
           ),
         ),
-        trailing: const Icon(
+        trailing: Icon(
           Icons.arrow_forward_ios_rounded,
           color: AppColors.muted,
           size: 15,
@@ -1671,18 +1551,13 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'My Progress',
               style: TextStyle(
                 color: AppColors.text,
                 fontSize: 26,
                 fontWeight: FontWeight.w900,
               ),
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'Track your practical learning journey.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 24),
 
@@ -1706,9 +1581,16 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
 
+            const SizedBox(height: 16),
+            GradientButton(
+              label: 'Study Progress',
+              icon: Icons.insights_rounded,
+              onPressed: () => openScreen(const StudyProgressScreen()),
+            ),
+
             const SizedBox(height: 25),
 
-            const Text(
+            Text(
               'Practice History',
               style: TextStyle(
                 color: AppColors.text,
@@ -1719,8 +1601,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 13),
 
             if (videos.isEmpty)
-              const Text(
-                'No practice sessions yet. Start learning to build your history!',
+              Text(
+                'No practice sessions yet',
                 style: TextStyle(color: AppColors.muted),
               )
             else
@@ -1732,7 +1614,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: cCard,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -1743,14 +1625,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     title: Text(
                       category,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     subtitle: Text(
                       file.lastModifiedSync().toString().substring(0, 16),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: 11,
                       ),
@@ -1794,7 +1676,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
@@ -1805,7 +1687,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 13),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.text,
               fontSize: 25,
               fontWeight: FontWeight.w900,
@@ -1813,7 +1695,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.muted,
               fontSize: 11,
             ),
@@ -1832,7 +1714,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.all(20),
       children: [
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'My Profile',
           style: TextStyle(
             fontSize: 26,
@@ -1845,25 +1727,50 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cCard,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 38,
-                backgroundColor: AppColors.soft,
-                child: const Icon(
-                  Icons.person_rounded,
-                  size: 42,
-                  color: AppColors.primary,
+              GestureDetector(
+                onTap: photoMenu,
+                child: Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: 42,
+                      backgroundColor: AppColors.soft,
+                      backgroundImage:
+                      photoPath != null ? FileImage(File(photoPath!)) : null,
+                      child: photoPath == null
+                          ? const Icon(
+                        Icons.person_rounded,
+                        size: 44,
+                        color: AppColors.primary,
+                      )
+                          : null,
+                    ),
+                    Positioned(
+                      right: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          gradient: kGoldGradient,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: cCard, width: 2),
+                        ),
+                        child: const Icon(Icons.camera_alt_rounded,
+                            size: 14, color: Colors.white),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
               Text(
                 user?.displayName ?? userName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: AppColors.text,
@@ -1872,7 +1779,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 5),
               Text(
                 user?.email ?? 'Guest Account',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   color: AppColors.muted,
                 ),
@@ -1881,7 +1788,33 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
 
+        const SizedBox(height: 16),
+        ProfileStatsRow(
+          onNotes: () => openScreen(const StudyNotesScreen()),
+        ),
         const SizedBox(height: 25),
+        profileSectionTitle('LEARNING'),
+
+        profileOption(
+          icon: Icons.star_outline_rounded,
+          title: 'Saved Skills',
+          color: kGoldDark,
+          onTap: () => openScreen(const SavedSkillsScreen()),
+        ),
+
+        profileOption(
+          icon: Icons.insights_rounded,
+          title: 'Quiz History',
+          onTap: () => openScreen(const QuizHistoryScreen()),
+        ),
+
+        profileOption(
+          icon: Icons.note_alt_outlined,
+          title: 'My Notes',
+          onTap: () => openScreen(const StudyNotesScreen()),
+        ),
+
+        const SizedBox(height: 24),
         profileSectionTitle('ACCOUNT'),
 
         profileOption(
@@ -1957,7 +1890,7 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w800,
           color: AppColors.muted,
@@ -1977,7 +1910,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: AppColors.border),
       ),
@@ -1997,7 +1930,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         trailing: showArrow
-            ? const Icon(
+            ? Icon(
           Icons.chevron_right_rounded,
           color: AppColors.muted,
         )
@@ -2016,11 +1949,8 @@ class AccountInformationScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: const Text('Account Information'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.text,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -2063,71 +1993,202 @@ class AccountInformationScreen extends StatelessWidget {
   }
 }
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
+  Future<void> changePassword(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final email = FirebaseAuth.instance.currentUser?.email;
+    if (email == null) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Please login first.')));
+      return;
+    }
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      messenger.showSnackBar(
+          SnackBar(content: Text('Reset link sent to $email')));
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Could not send reset email.')));
+    }
+  }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool practiceReminders = true;
-  bool learningTips = true;
-  bool progressUpdates = true;
+  Future<void> confirmAndRun(BuildContext context, String title,
+      String message, Future<void> Function() action, String done) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Confirm')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    }
+  }
+
+  Future<void> chooseGoal(BuildContext context) async {
+    final stats = await loadStats();
+    if (!context.mounted) return;
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: const Text('Daily goal'),
+        children: [
+          for (final g in [1, 2, 3, 5, 7, 10])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, g),
+              child: Row(
+                children: [
+                  Icon(
+                    stats.goal == g
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 12),
+                  Text('$g activities per day'),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null) await setDailyGoal(chosen);
+  }
+
+  Widget heading(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 12),
+      child: Text(
+        title,
+        style: TextStyle(
+          color: cMuted,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.text,
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Notification Preferences',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
+          heading('APPEARANCE'),
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(16),
+            decoration: softCard(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.palette_outlined,
+                        color: AppColors.primary),
+                    const SizedBox(width: 12),
+                    Text('Theme',
+                        style: TextStyle(
+                            color: cText,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.light_mode_rounded),
+                        label: Text('Light'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.dark_mode_rounded),
+                        label: Text('Dark'),
+                      ),
+                    ],
+                    selected: {isDarkMode},
+                    onSelectionChanged: (value) => setDarkMode(value.first),
+                  ),
+                ),
+              ],
             ),
           ),
-          SwitchListTile(
-            title: const Text('Practice Reminders'),
-            value: practiceReminders,
-            onChanged: (value) {
-              setState(() => practiceReminders = value);
-            },
+          heading('STUDY'),
+          ActionTile(
+            icon: Icons.flag_rounded,
+            title: 'Daily Goal',
+            color: kGoldDark,
+            onTap: () => chooseGoal(context),
           ),
-          SwitchListTile(
-            title: const Text('Learning Tips'),
-            value: learningTips,
-            onChanged: (value) {
-              setState(() => learningTips = value);
-            },
-          ),
-          SwitchListTile(
-            title: const Text('Progress Updates'),
-            value: progressUpdates,
-            onChanged: (value) {
-              setState(() => progressUpdates = value);
-            },
-          ),
-          const SizedBox(height: 25),
-          const Text(
-            'About SkillPilot AI',
-            style: TextStyle(
-              fontSize: 19,
-              fontWeight: FontWeight.bold,
+          ActionTile(
+            icon: Icons.history_rounded,
+            title: 'Clear Quiz History',
+            onTap: () => confirmAndRun(
+              context,
+              'Clear quiz history?',
+              'All saved quiz results will be deleted.',
+              clearQuizHistory,
+              'Quiz history cleared',
             ),
           ),
-          const ListTile(
-            leading: Icon(Icons.psychology_alt_rounded),
-            title: Text('SkillPilot AI'),
-            subtitle: Text('Learn Skills. Practice. Improve.'),
-            trailing: Text('v1.0.0'),
+          ActionTile(
+            icon: Icons.local_fire_department_rounded,
+            title: 'Reset Streak',
+            color: kGoldDark,
+            onTap: () => confirmAndRun(
+              context,
+              'Reset streak?',
+              'Your streak and daily progress will start again from zero.',
+              resetStreak,
+              'Streak reset',
+            ),
+          ),
+          heading('ACCOUNT'),
+          ActionTile(
+            icon: Icons.lock_reset_rounded,
+            title: 'Change Password',
+            onTap: () => changePassword(context),
+          ),
+          heading('ABOUT'),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: softCard(18),
+            child: Row(
+              children: [
+                const Icon(Icons.psychology_alt_rounded,
+                    color: AppColors.primary, size: 34),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text('SkillPilot AI',
+                      style: TextStyle(
+                          color: cText,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16)),
+                ),
+                Text('v1.0.0', style: TextStyle(color: cMuted)),
+              ],
+            ),
           ),
         ],
       ),
@@ -2153,11 +2214,11 @@ class CategoryDetailScreen extends StatelessWidget {
     } else if (name.contains('gardening')) {
       return const Color(0xFF58A77D);
     } else if (name.contains('art')) {
-      return const Color(0xFF9674C6);
+      return const Color(0xFF3FA79B);
     } else if (name.contains('laboratory')) {
       return const Color(0xFF48A5BA);
     } else {
-      return const Color(0xFFC69A36);
+      return const Color(0xFFB45309);
     }
   }
 
@@ -2180,18 +2241,15 @@ class CategoryDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color accent = categoryColor;
-    const Color darkText = Color(0xFF17233D);
 
     final bool isStudy =
     category.name.toLowerCase().contains('study');
 
     return Scaffold(
-      backgroundColor: AppColors.bg,
       appBar: AppBar(
         title: Text(category.name),
-        backgroundColor: Colors.white,
-        foregroundColor: darkText,
         elevation: 0,
+        actions: [FavoriteButton(name: category.name)],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -2201,106 +2259,75 @@ class CategoryDetailScreen extends StatelessWidget {
             // CATEGORY HEADER
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(23),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    accent.withOpacity(0.30),
-                    accent.withOpacity(0.12),
-                  ],
+                  colors: [kDeep, accent],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: accent.withOpacity(0.25),
-                ),
+                borderRadius: BorderRadius.circular(26),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(17),
-                    ),
-                    child: Icon(
-                      categoryIcon,
-                      size: 35,
-                      color: accent,
-                    ),
+                  CircleAvatar(
+                    radius: 36,
+                    backgroundColor: Colors.white,
+                    child: Icon(categoryIcon, size: 38, color: accent),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   Text(
                     category.name,
                     style: const TextStyle(
-                      fontSize: 27,
-                      fontWeight: FontWeight.bold,
-                      color: darkText,
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  Text(
-                    category.description,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: Color(0xFF515B70),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 13,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.8),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: const Text(
-                      'LEARN  •  PRACTICE  •  IMPROVE',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                        color: darkText,
-                      ),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
                     ),
                   ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 30),
-
-            const Text(
-              'Learning Activities',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-                color: darkText,
+            const SizedBox(height: 22),
+            ActionTile(
+              icon: Icons.quiz_rounded,
+              title: 'Take Quiz',
+              color: const Color(0xFFF59E0B),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => StudyQuizScreen(category: category.name),
+                ),
               ),
             ),
-
-            const SizedBox(height: 6),
-
-            const Text(
-              'Choose how you want to learn today.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.muted,
+            ActionTile(
+              icon: Icons.auto_awesome_rounded,
+              title: 'Ask Cortex',
+              color: const Color(0xFFD6488F),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const AIChatbotScreen(),
+                ),
               ),
             ),
-
-            const SizedBox(height: 19),
+            if (!isStudy)
+              ActionTile(
+                icon: Icons.videocam_rounded,
+                title: 'Record Practice',
+                color: accent,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        LiveCameraScreen(categoryName: category.name),
+                  ),
+                ),
+              ),
             if (!isStudy) ...[
               _activityCard(
                 icon: Icons.smart_toy_rounded,
-                title: 'AI Practice',
-                subtitle: 'Practice with camera and get ready for AI feedback',
-                accent: const Color(0xFF1D4E9E),
+                title: 'AI Camera',
+                accent: const Color(0xFF0F766E),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2317,7 +2344,6 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.note_alt_rounded,
                 title: 'Study Notes',
-                subtitle: 'Create, organize and save your study notes',
                 accent: accent,
                 onTap: () {
                   Navigator.push(
@@ -2330,24 +2356,8 @@ class CategoryDetailScreen extends StatelessWidget {
               ),
 
               _activityCard(
-                icon: Icons.quiz_rounded,
-                title: 'Quiz & Self Assessment',
-                subtitle: 'Test your knowledge with MCQs',
-                accent: const Color(0xFF1D4E9E),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const StudyQuizScreen(),
-                    ),
-                  );
-                },
-              ),
-
-              _activityCard(
                 icon: Icons.menu_book_rounded,
                 title: 'Learning Resources',
-                subtitle: 'Explore programming and study materials',
                 accent: const Color(0xFF58A77D),
                 onTap: () {
                   Navigator.push(
@@ -2362,8 +2372,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.analytics_rounded,
                 title: 'Study Progress',
-                subtitle: 'Track your notes, quiz scores and completed lessons',
-                accent: const Color(0xFF1D4E9E),
+                accent: const Color(0xFF0F766E),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2377,7 +2386,6 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.video_library_rounded,
                 title: 'My Recordings',
-                subtitle: 'Watch your saved practice videos',
                 accent: accent,
                 onTap: () {
                   Navigator.push(
@@ -2392,7 +2400,6 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.cloud_upload_rounded,
                 title: 'Upload Practice Video',
-                subtitle: 'Select a video from your phone',
                 accent: accent,
                 onTap: () async {
                   try {
@@ -2466,112 +2473,97 @@ class CategoryDetailScreen extends StatelessWidget {
   Widget _activityCard({
     required IconData icon,
     required String title,
-    required String subtitle,
     required Color accent,
     required VoidCallback onTap,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(19),
-        border: Border.all(
-          color: const Color(0xFFE8EAF0),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 17,
-          vertical: 12,
-        ),
-        leading: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: accent.withOpacity(0.18),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(
-            icon,
-            color: const Color(0xFF17233D),
-            size: 25,
-          ),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF17233D),
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Text(
-            subtitle,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.muted,
-            ),
-          ),
-        ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios_rounded,
-          size: 16,
-          color: Color(0xFF64748B),
-        ),
-        onTap: onTap,
-      ),
-    );
+    return ActionTile(icon: icon, title: title, color: accent, onTap: onTap);
   }
 }
 
 
 
-class NotificationsScreen extends StatelessWidget {
+class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  State<NotificationsScreen> createState() => _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends State<NotificationsScreen> {
+  bool practiceReminders = true;
+  bool learningTips = true;
+  bool progressUpdates = true;
+  bool quizResults = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      practiceReminders = prefs.getBool('notify_practice') ?? true;
+      learningTips = prefs.getBool('notify_tips') ?? true;
+      progressUpdates = prefs.getBool('notify_progress') ?? true;
+      quizResults = prefs.getBool('notify_quiz') ?? true;
+    });
+  }
+
+  Future<void> store(String key, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+  }
+
+  Widget option(String title, IconData icon, bool value,
+      ValueChanged<bool> onChanged) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: softCard(16),
+      child: Material(
+        type: MaterialType.transparency,
+        child: SwitchListTile(
+          secondary: Icon(icon, color: AppColors.primary),
+          title: Text(title,
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: cText)),
+          value: value,
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('Notifications'),
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.text,
-        elevation: 0,
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.notifications_none_rounded,
-              size: 75,
-              color: AppColors.muted,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'No Notifications Yet',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Your learning updates will appear here.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-          ],
-        ),
+      appBar: AppBar(title: const Text('Notifications')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          option('Practice Reminders', Icons.alarm_rounded,
+              practiceReminders, (value) {
+                setState(() => practiceReminders = value);
+                store('notify_practice', value);
+              }),
+          option('Learning Tips', Icons.lightbulb_outline_rounded,
+              learningTips, (value) {
+                setState(() => learningTips = value);
+                store('notify_tips', value);
+              }),
+          option('Progress Updates', Icons.trending_up_rounded,
+              progressUpdates, (value) {
+                setState(() => progressUpdates = value);
+                store('notify_progress', value);
+              }),
+          option('Quiz Results', Icons.emoji_events_outlined, quizResults,
+                  (value) {
+                setState(() => quizResults = value);
+                store('notify_quiz', value);
+              }),
+        ],
       ),
     );
   }
@@ -2589,8 +2581,31 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
 
   List<Map<String, dynamic>> notes = [];
   bool isLoading = true;
+  String noteQuery = '';
 
-  final Color studyColor = const Color(0xFFC69A36);
+  List<int> get visibleNotes {
+    final q = noteQuery.toLowerCase();
+    final list = <int>[];
+    for (int i = 0; i < notes.length; i++) {
+      final n = notes[i];
+      final hay =
+      '${n['title']} ${n['subject']} ${n['content']}'.toLowerCase();
+      if (q.isEmpty || hay.contains(q)) list.add(i);
+    }
+    list.sort((a, b) {
+      final pa = notes[a]['pinned'] == true ? 0 : 1;
+      final pb = notes[b]['pinned'] == true ? 0 : 1;
+      return pa.compareTo(pb);
+    });
+    return list;
+  }
+
+  Future<void> togglePin(int index) async {
+    setState(() => notes[index]['pinned'] = notes[index]['pinned'] != true);
+    await saveNotes();
+  }
+
+  final Color studyColor = const Color(0xFFB45309);
 
   @override
   void initState() {
@@ -2619,16 +2634,20 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
     await prefs.setString(notesKey, jsonEncode(notes));
   }
 
-  Future<void> addNote() async {
-    final subjectController = TextEditingController();
-    final titleController = TextEditingController();
-    final contentController = TextEditingController();
+  Future<void> addNote({int? editIndex}) async {
+    final existing = editIndex == null ? null : notes[editIndex];
+    final subjectController =
+    TextEditingController(text: existing?['subject'] ?? '');
+    final titleController =
+    TextEditingController(text: existing?['title'] ?? '');
+    final contentController =
+    TextEditingController(text: existing?['content'] ?? '');
 
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Create Study Note'),
+          title: Text(editIndex == null ? 'Create Study Note' : 'Edit Study Note'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -2683,14 +2702,22 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
     );
 
     if (result == true) {
-      notes.insert(0, {
+      final Map<String, dynamic> data = {
         'subject': subjectController.text.trim(),
         'title': titleController.text.trim(),
         'content': contentController.text.trim(),
-        'createdAt': DateTime.now().toIso8601String(),
-      });
+        'createdAt':
+        existing?['createdAt'] ?? DateTime.now().toIso8601String(),
+        'pinned': existing?['pinned'] ?? false,
+      };
+      if (editIndex == null) {
+        notes.insert(0, data);
+      } else {
+        notes[editIndex] = data;
+      }
 
       await saveNotes();
+      recordActivity();
 
       if (mounted) {
         setState(() {});
@@ -2765,14 +2792,11 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         title: const Text(
           'Study Notes',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF0B1F44),
-        foregroundColor: Colors.white,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: addNote,
@@ -2796,17 +2820,17 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
                 color: studyColor,
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'No Study Notes Yet',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF111C33),
+                  color: cText,
                 ),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Create your first note and keep your study material organized.',
+                'Tap Add Note',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF64748B)),
               ),
@@ -2816,12 +2840,35 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
       )
           : ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: notes.length,
-        itemBuilder: (context, index) {
+        itemCount: visibleNotes.length + 1,
+        itemBuilder: (context, position) {
+          if (position == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: TextField(
+                onChanged: (v) => setState(() => noteQuery = v.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Search notes',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  filled: true,
+                  fillColor: cCard,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: cBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: cBorder),
+                  ),
+                ),
+              ),
+            );
+          }
+          final index = visibleNotes[position - 1];
           final note = notes[index];
 
           return Card(
-            color: Colors.white,
+            color: cCard,
             elevation: 1,
             margin: const EdgeInsets.only(bottom: 12),
             shape: RoundedRectangleBorder(
@@ -2832,15 +2879,17 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
               leading: CircleAvatar(
                 backgroundColor: studyColor.withAlpha(35),
                 child: Icon(
-                  Icons.description_rounded,
+                  note['pinned'] == true
+                      ? Icons.push_pin_rounded
+                      : Icons.description_rounded,
                   color: studyColor,
                 ),
               ),
               title: Text(
                 note['title'] ?? '',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF111C33),
+                  color: cText,
                 ),
               ),
               subtitle: Padding(
@@ -2848,12 +2897,43 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
                 child: Text(note['subject'] ?? ''),
               ),
               onTap: () => viewNote(note),
-              trailing: IconButton(
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.redAccent,
-                ),
-                onPressed: () => deleteNote(index),
+              trailing: PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert_rounded, color: kMuted),
+                shape: menuShape(),
+                onSelected: (value) async {
+                  if (value == 'view') {
+                    viewNote(note);
+                  } else if (value == 'pin') {
+                    togglePin(index);
+                  } else if (value == 'edit') {
+                    addNote(editIndex: index);
+                  } else if (value == 'copy') {
+                    await Clipboard.setData(ClipboardData(
+                      text:
+                      '${note['title']}\n${note['subject']}\n\n${note['content']}',
+                    ));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Note copied')),
+                    );
+                  } else if (value == 'delete') {
+                    deleteNote(index);
+                  }
+                },
+                itemBuilder: (context) => [
+                  menuEntry('view', Icons.visibility_outlined, 'Open'),
+                  menuEntry(
+                      'pin',
+                      note['pinned'] == true
+                          ? Icons.push_pin_outlined
+                          : Icons.push_pin_rounded,
+                      note['pinned'] == true ? 'Unpin' : 'Pin to top'),
+                  menuEntry('edit', Icons.edit_outlined, 'Edit'),
+                  menuEntry('copy', Icons.copy_rounded, 'Copy'),
+                  const PopupMenuDivider(),
+                  menuEntry('delete', Icons.delete_outline, 'Delete',
+                      danger: true),
+                ],
               ),
             ),
           );
@@ -2864,7 +2944,9 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
 }
 
 class StudyQuizScreen extends StatefulWidget {
-  const StudyQuizScreen({super.key});
+  final String category;
+
+  const StudyQuizScreen({super.key, this.category = 'Study & Academics'});
 
   @override
   State<StudyQuizScreen> createState() =>
@@ -2874,13 +2956,13 @@ class StudyQuizScreen extends StatefulWidget {
 class LearningResourcesScreen extends StatelessWidget {
   const LearningResourcesScreen({super.key});
 
-  static const Color primary = Color(0xFF1D4E9E);
+  static const Color primary = Color(0xFF0F766E);
 
   final List<Map<String, dynamic>> resources = const [
     {
       'category': 'Programming',
       'icon': Icons.code_rounded,
-      'color': Color(0xFF1D4E9E),
+      'color': Color(0xFF0F766E),
       'topics': [
         'C++ Programming Basics',
         'Java Fundamentals',
@@ -2902,7 +2984,7 @@ class LearningResourcesScreen extends StatelessWidget {
     {
       'category': 'Study Skills',
       'icon': Icons.school_rounded,
-      'color': Color(0xFF9674C6),
+      'color': Color(0xFF3FA79B),
       'topics': [
         'Exam Preparation',
         'Time Management',
@@ -2915,11 +2997,8 @@ class LearningResourcesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         title: const Text('Learning Resources'),
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -2928,7 +3007,7 @@ class LearningResourcesScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1D4E9E), Color(0xFF4169B2)],
+                colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -2946,11 +3025,6 @@ class LearningResourcesScreen extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 6),
-                Text(
-                  'Explore useful topics and improve your knowledge.',
-                  style: TextStyle(color: Colors.white70),
-                ),
               ],
             ),
           ),
@@ -2958,16 +3032,16 @@ class LearningResourcesScreen extends StatelessWidget {
           for (final resource in resources) ...[
             Text(
               resource['category'] as String,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF111C33),
+                color: cText,
               ),
             ),
             const SizedBox(height: 10),
             for (final topic in resource['topics'] as List<String>)
               Card(
-                color: Colors.white,
+                color: cCard,
                 elevation: 1,
                 margin: const EdgeInsets.only(bottom: 9),
                 shape: RoundedRectangleBorder(
@@ -3026,7 +3100,7 @@ class LearningLessonScreen extends StatelessWidget {
   });
 
 
-  static const Color primary = Color(0xFF1D4E9E);
+  static const Color primary = Color(0xFF0F766E);
 
   Map<String, dynamic> get lesson {
     final t = topic.toLowerCase();
@@ -3230,11 +3304,8 @@ class LearningLessonScreen extends StatelessWidget {
     final concepts = data['concepts'] as List<String>;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
         title: const Text('Lesson Details'),
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(18),
@@ -3274,10 +3345,10 @@ class LearningLessonScreen extends StatelessWidget {
           _sectionTitle('Important Concepts'),
           ...concepts.asMap().entries.map(
                 (entry) => Card(
-              color: Colors.white,
+              color: cCard,
               child: ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: const Color(0xFFE4ECF9),
+                  backgroundColor: cSoft,
                   child: Text(
                     '${entry.key + 1}',
                     style: const TextStyle(
@@ -3348,10 +3419,10 @@ class LearningLessonScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 9),
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF111C33),
+          color: cText,
         ),
       ),
     );
@@ -3359,7 +3430,7 @@ class LearningLessonScreen extends StatelessWidget {
 
   Widget _contentCard(Widget child) {
     return Card(
-      color: Colors.white,
+      color: cCard,
       elevation: 1,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -3372,9 +3443,43 @@ class LearningLessonScreen extends StatelessWidget {
 class _StudyQuizScreenState extends State<StudyQuizScreen> {
   int currentQuestion = 0;
   final Map<int, int> selectedAnswers = {};
-  final Color primaryColor = const Color(0xFF1D4E9E);
+  final Color primaryColor = const Color(0xFF0F766E);
 
-  final List<Map<String, dynamic>> questions = [
+  late final List<Map<String, dynamic>> questions =
+      banks[widget.category] ?? studyQuestions;
+
+  static const Map<String, List<Map<String, dynamic>>> banks = {
+    'Cooking': [
+      {'question': 'Which grip protects your fingers while cutting?', 'options': ['Flat fingers', 'Curled fingertips', 'Thumb forward'], 'answer': 1},
+      {'question': 'Where should a pot handle point?', 'options': ['Outward', 'Inward', 'Over the flame'], 'answer': 1},
+      {'question': 'First step before cooking?', 'options': ['Wash your hands', 'Add salt', 'Light all burners'], 'answer': 0},
+      {'question': 'How do you put out a small oil fire?', 'options': ['Pour water', 'Cover with a lid', 'Fan it'], 'answer': 1},
+      {'question': 'Raw meat should be kept:', 'options': ['Above salad', 'Below ready food', 'On the counter'], 'answer': 1},
+    ],
+    'Gardening': [
+      {'question': 'Best place to water a plant:', 'options': ['Leaves', 'Base of the plant', 'Flowers'], 'answer': 1},
+      {'question': 'Why does a pot need drainage holes?', 'options': ['To prevent root rot', 'For decoration', 'To lose soil'], 'answer': 0},
+      {'question': 'Plants make food using:', 'options': ['Photosynthesis', 'Digestion', 'Freezing'], 'answer': 0},
+      {'question': 'Hold a seedling by its:', 'options': ['Stem', 'Roots', 'Leaves and soil'], 'answer': 2},
+      {'question': 'Best time to water in summer:', 'options': ['Noon', 'Early morning', 'Never'], 'answer': 1},
+    ],
+    'Art & Craft': [
+      {'question': 'Red mixed with blue makes:', 'options': ['Green', 'Purple', 'Orange'], 'answer': 1},
+      {'question': 'Which are primary colours in paint?', 'options': ['Red, yellow, blue', 'Green, orange, purple', 'Black, white, grey'], 'answer': 0},
+      {'question': 'Shading is darkest:', 'options': ['Facing the light', 'Away from the light', 'On the highlight'], 'answer': 1},
+      {'question': 'After painting, a brush should be:', 'options': ['Left in water', 'Washed and dried flat', 'Left to harden'], 'answer': 1},
+      {'question': 'A sharpener is used for:', 'options': ['Pencils', 'Paintbrushes', 'Glue'], 'answer': 0},
+    ],
+    'Laboratory': [
+      {'question': 'A meniscus is read:', 'options': ['From above', 'At eye level', 'From below'], 'answer': 1},
+      {'question': 'Start a microscope on:', 'options': ['Lowest power', 'Highest power', 'Oil lens'], 'answer': 0},
+      {'question': 'Which measures small volumes most precisely?', 'options': ['Beaker', 'Pipette', 'Flask'], 'answer': 1},
+      {'question': 'Acid dilution rule:', 'options': ['Add water to acid', 'Add acid to water', 'Shake dry acid'], 'answer': 1},
+      {'question': 'Eye protection is:', 'options': ['Optional', 'Worn during practicals', 'Only for teachers'], 'answer': 1},
+    ],
+  };
+
+  static const List<Map<String, dynamic>> studyQuestions = [
     {
       'question': 'What does CPU stand for?',
       'options': [
@@ -3443,6 +3548,7 @@ class _StudyQuizScreenState extends State<StudyQuizScreen> {
     (score / questions.length * 100).round();
 
     final Map<String, dynamic> result = {
+      'category': widget.category,
       'score': score,
       'total': questions.length,
       'percentage': percentage,
@@ -3455,6 +3561,8 @@ class _StudyQuizScreenState extends State<StudyQuizScreen> {
       quizHistoryKey,
       quizHistory,
     );
+    statsTick.value++;
+    recordActivity();
 
     if (!mounted) return;
 
@@ -3528,11 +3636,8 @@ class _StudyQuizScreenState extends State<StudyQuizScreen> {
     final options = question['options'] as List<String>;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
       appBar: AppBar(
-        title: const Text('Quiz & Self Assessment'),
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
+        title: Text('${widget.category} Quiz'),
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -3560,15 +3665,15 @@ class _StudyQuizScreenState extends State<StudyQuizScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cCard,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Text(
                 question['question'],
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF111C33),
+                  color: cText,
                 ),
               ),
             ),
@@ -3598,12 +3703,12 @@ class _StudyQuizScreenState extends State<StudyQuizScreen> {
                   decoration: BoxDecoration(
                     color: isSelected
                         ? primaryColor.withAlpha(20)
-                        : Colors.white,
+                        : cCard,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: isSelected
                           ? primaryColor
-                          : const Color(0xFFE2E8F0),
+                          : cBorder,
                       width: isSelected ? 2 : 1,
                     ),
                   ),
@@ -3684,9 +3789,10 @@ class StudyProgressScreen extends StatefulWidget {
 }
 
 class _StudyProgressScreenState extends State<StudyProgressScreen> {
-  static const Color navy = Color(0xFF0B1F44);
-  static const Color primary = Color(0xFF1D4E9E);
-  static const Color background = Color(0xFFF5F7FB);
+  static const Color navy = Color(0xFF0B3D3A);
+  static const Color primary = Color(0xFF0F766E);
+  static Color get background => cBg;
+  static Color get ink => cText;
   static const Color muted = Color(0xFF64748B);
 
   int totalNotes = 0;
@@ -3785,10 +3891,10 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.bold,
-            color: navy,
+            color: ink,
           ),
         ),
       ],
@@ -3806,9 +3912,9 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
       height: 125,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: cBorder),
         boxShadow: [
           BoxShadow(
             color: navy.withOpacity(0.045),
@@ -3833,10 +3939,10 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
           Text(
             value,
             maxLines: 1,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 25,
               fontWeight: FontWeight.bold,
-              color: navy,
+              color: ink,
             ),
           ),
           Text(
@@ -3924,7 +4030,7 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
               minHeight: 9,
               backgroundColor: Colors.white24,
               valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFFFFA66B),
+                Color(0xFFFBBF24),
               ),
             ),
           ),
@@ -3937,9 +4043,9 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: cBorder),
       ),
       child: Column(
         children: [
@@ -3966,8 +4072,8 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                     Expanded(
                       child: Text(
                         lesson,
-                        style: const TextStyle(
-                          color: navy,
+                        style: TextStyle(
+                          color: ink,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -3991,9 +4097,9 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: cBorder),
       ),
       child: Column(
         children: [
@@ -4032,7 +4138,7 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                       ),
                       child: const Icon(
                         Icons.emoji_events_rounded,
-                        color: Color(0xFFFF8A4C),
+                        color: Color(0xFFF59E0B),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -4042,8 +4148,8 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                         children: [
                           Text(
                             'Quiz Attempt ${quizResults.length - entry.key}',
-                            style: const TextStyle(
-                              color: navy,
+                            style: TextStyle(
+                              color: ink,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -4091,8 +4197,6 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
     return Scaffold(
       backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: primary,
-        foregroundColor: Colors.white,
         elevation: 0,
         title: const Text(
           'Study Progress',
@@ -4142,15 +4246,6 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                         color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Track your study activities and progress.',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                        height: 1.5,
                       ),
                     ),
                   ],
@@ -4205,8 +4300,8 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                     icon: Icons.menu_book_rounded,
                     value: '$completedLessons',
                     label: 'Completed Lessons',
-                    color: const Color(0xFF8755C7),
-                    lightColor: const Color(0xFFF1EAFE),
+                    color: const Color(0xFF2F9E94),
+                    lightColor: const Color(0xFFE0F7F3),
                   ),
                 ],
               ),
@@ -4248,6 +4343,91 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+// --------------------------------------------------
+// SAVED SKILLS
+// --------------------------------------------------
+
+class SavedSkillsScreen extends StatefulWidget {
+  const SavedSkillsScreen({super.key});
+
+  @override
+  State<SavedSkillsScreen> createState() => _SavedSkillsScreenState();
+}
+
+class _SavedSkillsScreenState extends State<SavedSkillsScreen> {
+  Set<String> favorites = {};
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    final favs = await loadFavorites();
+    if (!mounted) return;
+    setState(() {
+      favorites = favs;
+      loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final saved =
+    skillCategories.where((c) => favorites.contains(c.name)).toList();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Saved Skills')),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : saved.isEmpty
+          ? Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.star_rounded, size: 70, color: kGold),
+              const SizedBox(height: 14),
+              Text('Nothing saved yet',
+                  style: TextStyle(
+                      color: cText,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text('Tap the star inside any skill',
+                  style: TextStyle(color: cMuted)),
+            ],
+          ),
+        ),
+      )
+          : ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          for (final c in saved)
+            ActionTile(
+              icon: c.icon,
+              title: c.name,
+              color: c.color,
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CategoryDetailScreen(category: c),
+                  ),
+                );
+                load();
+              },
+            ),
+        ],
       ),
     );
   }
