@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const Color kDeep = Color(0xFF0B3D3A);
-const Color kTeal = Color(0xFF0F766E);
-const Color kMint = Color(0xFF14B8A6);
-const Color kBg = Color(0xFFF0FDFA);
-const Color kMuted = Color(0xFF5B7A77);
+const Color kDeep = Color(0xFF2E2A55);
+const Color kTeal = Color(0xFF7A66C2);
+const Color kMint = Color(0xFF9C8AD8);
+const Color kBg = Color(0xFFE7E5F0);
+const Color kMuted = Color(0xFF6F6B90);
 
 // ---------- light / dark mode ----------
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 bool get isDarkMode => themeNotifier.value == ThemeMode.dark;
 
-Color get cBg => isDarkMode ? const Color(0xFF0B1F1E) : kBg;
-Color get cCard => isDarkMode ? const Color(0xFF132D2B) : Colors.white;
-Color get cText => isDarkMode ? const Color(0xFFE6FAF7) : kDeep;
-Color get cMuted => isDarkMode ? const Color(0xFF8FBAB5) : kMuted;
+Color get cBg => isDarkMode ? const Color(0xFF17162B) : kBg;
+Color get cCard =>
+    isDarkMode ? const Color(0xFF211F3D) : const Color(0xFFEFEDF7);
+Color get cText => isDarkMode ? const Color(0xFFEDEBFF) : kDeep;
+Color get cMuted => isDarkMode ? const Color(0xFFA9A7CC) : kMuted;
 Color get cBorder =>
-    isDarkMode ? const Color(0xFF1F4542) : const Color(0xFFCFEAE6);
+    isDarkMode ? const Color(0xFF322F58) : const Color(0xFFDAD6EA);
 Color get cSoft =>
-    isDarkMode ? const Color(0xFF1B3F3C) : const Color(0xFFD9F5F0);
+    isDarkMode ? const Color(0xFF2B2850) : const Color(0xFFDCD7F0);
 
 Future<void> loadSavedTheme() async {
   try {
@@ -39,7 +40,7 @@ Future<void> setDarkMode(bool dark) async {
 }
 
 const LinearGradient kGradient = LinearGradient(
-  colors: [kDeep, kTeal],
+  colors: [kTeal, Color(0xFF9C8AD8)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
@@ -51,17 +52,17 @@ ThemeData skillPilotTheme({bool dark = false}) {
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Roboto',
-    scaffoldBackgroundColor: dark ? const Color(0xFF0B1F1E) : kBg,
+    scaffoldBackgroundColor: dark ? const Color(0xFF17162B) : kBg,
     colorScheme: ColorScheme.fromSeed(
       seedColor: kTeal,
       primary: dark ? kMint : kTeal,
       brightness: dark ? Brightness.dark : Brightness.light,
     ),
     cardTheme: CardThemeData(
-      color: dark ? const Color(0xFF132D2B) : Colors.white,
+      color: dark ? const Color(0xFF211F3D) : const Color(0xFFEFEDF7),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF071918) : kDeep,
+      backgroundColor: dark ? const Color(0xFF100F22) : kDeep,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
@@ -83,10 +84,10 @@ ThemeData skillPilotTheme({bool dark = false}) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 52),
-          foregroundColor: dark ? const Color(0xFFE6FAF7) : kDeep,
-          backgroundColor: dark ? const Color(0xFF132D2B) : Colors.white,
+          foregroundColor: dark ? const Color(0xFFEDEBFF) : kDeep,
+          backgroundColor: dark ? const Color(0xFF211F3D) : const Color(0xFFEFEDF7),
           side: BorderSide(
-              color: dark ? const Color(0xFF1F4542) : const Color(0xFFBFE3DE)),
+              color: dark ? const Color(0xFF322F58) : const Color(0xFFCFC9E8)),
           shape: shape),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -98,7 +99,7 @@ ThemeData skillPilotTheme({bool dark = false}) {
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
               ? (dark ? kMint : kTeal)
-              : (dark ? const Color(0xFF8FBAB5) : kMuted),
+              : (dark ? const Color(0xFFA9A7CC) : kMuted),
         ),
       ),
     ),
@@ -108,9 +109,26 @@ ThemeData skillPilotTheme({bool dark = false}) {
 BoxDecoration softCard([double radius = 20]) => BoxDecoration(
   color: cCard,
   borderRadius: BorderRadius.circular(radius),
-  boxShadow: const [
+  boxShadow: isDarkMode
+      ? const [
     BoxShadow(
-        color: Color(0x140B3D3A), blurRadius: 16, offset: Offset(0, 6)),
+        color: Color(0x66000000),
+        blurRadius: 12,
+        offset: Offset(4, 4)),
+    BoxShadow(
+        color: Color(0x0FFFFFFF),
+        blurRadius: 10,
+        offset: Offset(-3, -3)),
+  ]
+      : const [
+    BoxShadow(
+        color: Color(0x33847BB0),
+        blurRadius: 14,
+        offset: Offset(5, 5)),
+    BoxShadow(
+        color: Color(0xCCFFFFFF),
+        blurRadius: 14,
+        offset: Offset(-5, -5)),
   ],
 );
 
@@ -142,7 +160,7 @@ class GradientButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
-                  color: Color(0x550F766E),
+                  color: Color(0x557A66C2),
                   blurRadius: 14,
                   offset: Offset(0, 6)),
             ],
@@ -231,7 +249,7 @@ class ActionTile extends StatelessWidget {
   );
 }
 
-/// Square button for grids.
+/// Round raised button for grids (soft, Alamy style).
 class GridAction extends StatelessWidget {
   const GridAction({
     super.key,
@@ -247,39 +265,29 @@ class GridAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: softCard(),
-    child: Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      colors: [color.withAlpha(200), color]),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: Colors.white, size: 26),
-              ),
-              const SizedBox(height: 9),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: cText,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12)),
-            ],
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(20),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          height: 64,
+          width: 64,
+          decoration: BoxDecoration(
+            color: cCard,
+            shape: BoxShape.circle,
+            boxShadow: softCard().boxShadow,
           ),
+          child: Icon(icon, color: kTeal, size: 27),
         ),
-      ),
+        const SizedBox(height: 9),
+        Text(label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: cText, fontWeight: FontWeight.w700, fontSize: 12)),
+      ],
     ),
   );
 }

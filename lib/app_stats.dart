@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_theme.dart';
@@ -6,8 +9,8 @@ import 'app_theme.dart';
 // ---------------------------------------------------------------------
 // Gold accent colours (used as small touches on top of the teal theme)
 // ---------------------------------------------------------------------
-const Color kGold = Color(0xFFF59E0B);
-const Color kGoldDark = Color(0xFFB45309);
+const Color kGold = Color(0xFF9C8AD8);
+const Color kGoldDark = Color(0xFF7A66C2);
 
 const LinearGradient kGoldGradient = LinearGradient(
   colors: [kGoldDark, kGold],
@@ -174,7 +177,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
       tooltip: fav ? 'Remove from Saved' : 'Save',
       icon: Icon(
         fav ? Icons.star_rounded : Icons.star_border_rounded,
-        color: fav ? kGold : Colors.white,
+        color: fav ? kGold : cText,
         size: 26,
       ),
       onPressed: () async {
@@ -806,4 +809,78 @@ class StreakScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------
+// Profile info (name, phone, gender, photo)
+// ---------------------------------------------------------------------
+final ValueNotifier<int> profileTick = ValueNotifier<int>(0);
+
+class ProfileInfo {
+  final String first;
+  final String last;
+  final String phone;
+  final String gender;
+  final String? photo;
+
+  const ProfileInfo({
+    this.first = '',
+    this.last = '',
+    this.phone = '',
+    this.gender = '',
+    this.photo,
+  });
+
+  String get fullName => '$first $last'.trim();
+}
+
+Future<ProfileInfo> loadProfileInfo() async {
+  final prefs = await SharedPreferences.getInstance();
+  String? photo = prefs.getString(profilePhotoKey);
+  if (photo != null && !File(photo).existsSync()) photo = null;
+  return ProfileInfo(
+    first: prefs.getString('profile_first') ?? '',
+    last: prefs.getString('profile_last') ?? '',
+    phone: prefs.getString('profile_phone') ?? '',
+    gender: prefs.getString('profile_gender') ?? '',
+    photo: photo,
+  );
+}
+
+Future<void> saveProfileInfo({
+  required String first,
+  required String last,
+  required String phone,
+  required String gender,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('profile_first', first);
+  await prefs.setString('profile_last', last);
+  await prefs.setString('profile_phone', phone);
+  await prefs.setString('profile_gender', gender);
+  profileTick.value++;
+}
+
+Future<String?> pickAndSaveProfilePhoto() async {
+  try {
+    final result = await FilePicker.pickFiles(type: FileType.image);
+    if (result.isEmpty) return null;
+    final picked = result.first;
+    if (picked.path == null) return null;
+    final dir = await getApplicationDocumentsDirectory();
+    final saved = await File(picked.path!).copy(
+        '${dir.path}/profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(profilePhotoKey, saved.path);
+    profileTick.value++;
+    return saved.path;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<void> removeProfilePhoto() async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.remove(profilePhotoKey);
+  profileTick.value++;
 }

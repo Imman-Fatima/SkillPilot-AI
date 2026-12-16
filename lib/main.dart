@@ -18,6 +18,7 @@ import 'ai_chatbot_screen.dart';
 import 'app_theme.dart';
 import 'app_stats.dart';
 import 'ai_quiz_screen.dart';
+import 'edit_profile_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,7 +84,7 @@ const List<SkillCategory> skillCategories = [
   SkillCategory(
     name: 'Art & Craft',
     icon: Icons.palette_outlined,
-    color: Color(0xFF2F9E94),
+    color: Color(0xFF8E7CD0),
   ),
   SkillCategory(
     name: 'Laboratory',
@@ -208,6 +209,10 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _controller.forward();
+
+    Future.delayed(const Duration(milliseconds: 2400), () {
+      if (mounted) _getStarted();
+    });
   }
 
   @override
@@ -274,19 +279,15 @@ class _SplashScreenState extends State<SplashScreen>
                           letterSpacing: 4,
                           fontWeight: FontWeight.w700)),
                   const Spacer(flex: 2),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: FilledButton.icon(
-                      onPressed: _getStarted,
-                      style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: kDeep),
-                      icon: const Icon(Icons.arrow_forward_rounded),
-                      label: const Text('Get Started'),
+                  const SizedBox(
+                    height: 26,
+                    width: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 56),
                 ],
               ),
             ),
@@ -923,83 +924,39 @@ class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
   String searchQuery = '';
   String? photoPath;
+  String savedName = '';
 
   @override
   void initState() {
     super.initState();
-    loadPhoto();
+    loadProfile();
+    profileTick.addListener(loadProfile);
   }
 
-  Future<void> loadPhoto() async {
-    final prefs = await SharedPreferences.getInstance();
-    final path = prefs.getString(profilePhotoKey);
-    if (path != null && File(path).existsSync()) {
-      if (mounted) setState(() => photoPath = path);
-    }
+  @override
+  void dispose() {
+    profileTick.removeListener(loadProfile);
+    super.dispose();
   }
 
-  Future<void> pickPhoto() async {
-    try {
-      final result = await FilePicker.pickFiles(type: FileType.image);
-      if (result.isEmpty) return;
-      final picked = result.first;
-      if (picked.path == null) return;
-      final dir = await getApplicationDocumentsDirectory();
-      final saved = await File(picked.path!).copy(
-          '${dir.path}/profile_photo_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(profilePhotoKey, saved.path);
-      if (mounted) setState(() => photoPath = saved.path);
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not pick the photo.')),
-      );
-    }
+  Future<void> loadProfile() async {
+    final info = await loadProfileInfo();
+    if (!mounted) return;
+    setState(() {
+      photoPath = info.photo;
+      savedName = info.fullName;
+    });
   }
 
-  Future<void> removePhoto() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(profilePhotoKey);
-    if (mounted) setState(() => photoPath = null);
-  }
-
-  void photoMenu() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: cCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.photo_library_rounded,
-                  color: AppColors.primary),
-              title: Text('Choose photo', style: TextStyle(color: cText)),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                pickPhoto();
-              },
-            ),
-            if (photoPath != null)
-              ListTile(
-                leading: const Icon(Icons.delete_outline_rounded,
-                    color: Color(0xFFE5484D)),
-                title: const Text('Remove photo',
-                    style: TextStyle(color: Color(0xFFE5484D))),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  removePhoto();
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+  Widget avatar(double radius) {
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.soft,
+      backgroundImage: photoPath != null ? FileImage(File(photoPath!)) : null,
+      child: photoPath == null
+          ? Icon(Icons.person_rounded,
+          size: radius * 1.05, color: AppColors.primary)
+          : null,
     );
   }
 
@@ -1014,6 +971,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String get userName {
     if (isGuest) return 'Guest';
+    if (savedName.trim().isNotEmpty) return savedName.trim();
     final name = FirebaseAuth.instance.currentUser?.displayName;
     return name
         ?.trim()
@@ -1074,8 +1032,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: kGold,
-        foregroundColor: kDeep,
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
         elevation: 5,
         onPressed: () {
           Navigator.push(
@@ -1090,45 +1048,60 @@ class _HomeScreenState extends State<HomeScreen> {
           'Cortex AI',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-      ),      bottomNavigationBar: NavigationBar(
-      height: 68,
-      selectedIndex: selectedIndex,
-      backgroundColor: cCard,
-      indicatorColor: AppColors.soft,
-      onDestinationSelected: (index) {
-        setState(() => selectedIndex = index);
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded, color: AppColors.primary),
-          label: 'Home',
+      ),      bottomNavigationBar: Container(
+      decoration: BoxDecoration(
+        color: cCard,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        boxShadow: [
+          BoxShadow(
+            color: isDarkMode
+                ? const Color(0x66000000)
+                : const Color(0x33847BB0),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+        child: NavigationBar(
+          height: 68,
+          selectedIndex: selectedIndex,
+          backgroundColor: cCard,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: AppColors.primary,
+          onDestinationSelected: (index) {
+            setState(() => selectedIndex = index);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded, color: Colors.white),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: Icon(Icons.explore_rounded, color: Colors.white),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.center_focus_weak_rounded),
+              selectedIcon: Icon(Icons.center_focus_strong_rounded, color: Colors.white),
+              label: 'Practice',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.analytics_outlined),
+              selectedIcon: Icon(Icons.analytics_rounded, color: Colors.white),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded, color: Colors.white),
+              label: 'Profile',
+            ),
+          ],
         ),
-        NavigationDestination(
-          icon: Icon(Icons.explore_outlined),
-          selectedIcon:
-          Icon(Icons.explore_rounded, color: AppColors.primary),
-          label: 'Explore',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.center_focus_weak_rounded),
-          selectedIcon: Icon(Icons.center_focus_strong_rounded,
-              color: AppColors.primary),
-          label: 'Practice',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.analytics_outlined),
-          selectedIcon:
-          Icon(Icons.analytics_rounded, color: AppColors.primary),
-          label: 'Progress',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          selectedIcon:
-          Icon(Icons.person_rounded, color: AppColors.primary),
-          label: 'Profile',
-        ),
-      ],
+      ),
     ),
     );
   }
@@ -1176,7 +1149,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Expanded(
               child: Text(
-                'Hello, $firstName 👋',
+                'Hello, $firstName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -1192,10 +1165,10 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.notifications_none_rounded),
             ),
             const SizedBox(width: 6),
-            IconButton.filledTonal(
-              tooltip: 'Profile',
-              onPressed: () => setState(() => selectedIndex = 4),
-              icon: const Icon(Icons.person_rounded),
+            const SizedBox(width: 2),
+            GestureDetector(
+              onTap: () => setState(() => selectedIndex = 4),
+              child: avatar(20),
             ),
           ],
         ),
@@ -1230,8 +1203,8 @@ class _HomeScreenState extends State<HomeScreen> {
               FilledButton.icon(
                 onPressed: () => setState(() => selectedIndex = 2),
                 style: FilledButton.styleFrom(
-                  backgroundColor: kGold,
-                  foregroundColor: kDeep,
+                  backgroundColor: Colors.white,
+                  foregroundColor: kTeal,
                   minimumSize: const Size(64, 44),
                 ),
                 icon: const Icon(Icons.play_arrow_rounded),
@@ -1251,7 +1224,7 @@ class _HomeScreenState extends State<HomeScreen> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: .98,
+          childAspectRatio: .92,
           children: [
             GridAction(
               icon: Icons.camera_alt_rounded,
@@ -1292,7 +1265,7 @@ class _HomeScreenState extends State<HomeScreen> {
             GridAction(
               icon: Icons.menu_book_rounded,
               label: 'Resources',
-              color: const Color(0xFF3FA79B),
+              color: const Color(0xFF9C8AD8),
               onTap: () => openScreen(const LearningResourcesScreen()),
             ),
             GridAction(
@@ -1530,120 +1503,161 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // PROGRESS PAGE
 
+  Future<List<dynamic>> loadProgressBundle() async {
+    final files = await loadPracticeSessions();
+    final history = await loadQuizHistory();
+    final stats = await loadStats();
+    return [files, history, stats];
+  }
+
+  Widget miniStat(IconData icon, String value, String label) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: softCard(16),
+        child: Column(
+          children: [
+            Icon(icon, color: AppColors.primary, size: 20),
+            const SizedBox(height: 5),
+            Text(
+              value,
+              style: TextStyle(
+                color: AppColors.text,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              label,
+              style: TextStyle(color: AppColors.muted, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget buildProgressPage() {
-    return FutureBuilder<List<File>>(
-      future: loadPracticeSessions(),
+    return FutureBuilder<List<dynamic>>(
+      future: loadProgressBundle(),
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final videos = snapshot.data ?? [];
+        final videos = snapshot.data![0] as List<File>;
+        final history = snapshot.data![1] as List<Map<String, dynamic>>;
+        final stats = snapshot.data![2] as StatsData;
 
         final categories = videos
-            .map((file) =>
-        file.parent.path
-            .split(Platform.pathSeparator)
-            .last)
+            .map((file) => file.parent.path.split(Platform.pathSeparator).last)
             .toSet();
 
+        int avg = 0;
+        if (history.isNotEmpty) {
+          int sum = 0;
+          for (final h in history) {
+            sum += (h['percentage'] as num?)?.toInt() ?? 0;
+          }
+          avg = (sum / history.length).round();
+        }
+
+        final recent = videos.take(4).toList();
+
         return ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 90),
           children: [
-            const SizedBox(height: 8),
             Text(
               'My Progress',
               style: TextStyle(
                 color: AppColors.text,
-                fontSize: 26,
+                fontSize: 24,
                 fontWeight: FontWeight.w900,
               ),
             ),
-            const SizedBox(height: 24),
-
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                miniStat(Icons.play_circle_outline_rounded,
+                    '${videos.length}', 'Sessions'),
+                const SizedBox(width: 10),
+                miniStat(Icons.category_outlined, '${categories.length}',
+                    'Skills'),
+                const SizedBox(width: 10),
+                miniStat(Icons.quiz_outlined, '$avg%', 'Quiz avg'),
+                const SizedBox(width: 10),
+                miniStat(Icons.local_fire_department_outlined,
+                    '${stats.streak}', 'Streak'),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ActionTile(
+              icon: Icons.insights_rounded,
+              title: 'Study Progress',
+              onTap: () => openScreen(const StudyProgressScreen()),
+            ),
+            ActionTile(
+              icon: Icons.history_rounded,
+              title: 'Quiz History',
+              onTap: () => openScreen(const QuizHistoryScreen()),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: progressStat(
-                    'Total Sessions',
-                    '${videos.length}',
-                    Icons.play_circle_outline,
+                  child: Text(
+                    'Recent Practice',
+                    style: TextStyle(
+                      color: AppColors.text,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: progressStat(
-                    'Categories',
-                    '${categories.length}',
-                    Icons.category_outlined,
+                if (videos.isNotEmpty)
+                  TextButton(
+                    onPressed: () => openScreen(const MyRecordingsScreen()),
+                    child: const Text('View all',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                ),
               ],
             ),
-
-            const SizedBox(height: 16),
-            GradientButton(
-              label: 'Study Progress',
-              icon: Icons.insights_rounded,
-              onPressed: () => openScreen(const StudyProgressScreen()),
-            ),
-
-            const SizedBox(height: 25),
-
-            Text(
-              'Practice History',
-              style: TextStyle(
-                color: AppColors.text,
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 13),
-
-            if (videos.isEmpty)
+            const SizedBox(height: 6),
+            if (recent.isEmpty)
               Text(
                 'No practice sessions yet',
                 style: TextStyle(color: AppColors.muted),
               )
             else
-              ...videos.map((file) {
-                final category = file.parent.path
-                    .split(Platform.pathSeparator)
-                    .last;
-
-                return Container(
+              for (final file in recent)
+                Container(
                   margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: cCard,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
+                  decoration: softCard(16),
                   child: ListTile(
+                    dense: true,
                     leading: const Icon(
                       Icons.video_library_outlined,
                       color: AppColors.primary,
                     ),
                     title: Text(
-                      category,
+                      file.parent.path.split(Platform.pathSeparator).last,
                       style: TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w800,
+                        fontSize: 14,
                       ),
                     ),
                     subtitle: Text(
                       file.lastModifiedSync().toString().substring(0, 16),
-                      style: TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
                     trailing: const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
+                      Icons.check_circle_rounded,
+                      color: AppColors.primary,
+                      size: 20,
                     ),
                   ),
-                );
-              }),
+                ),
           ],
         );
       },
@@ -1707,179 +1721,174 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // PROFILE PAGE
 
+  Widget profileRow(IconData icon, String title, VoidCallback onTap,
+      {bool danger = false, bool arrow = true}) {
+    final tint = danger ? const Color(0xFFE5484D) : AppColors.text;
+    return ListTile(
+      onTap: onTap,
+      dense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 2),
+      leading: Icon(icon,
+          color: danger ? const Color(0xFFE5484D) : AppColors.muted, size: 22),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: tint,
+          fontWeight: FontWeight.w600,
+          fontSize: 14.5,
+        ),
+      ),
+      trailing: arrow
+          ? Icon(Icons.chevron_right_rounded, color: AppColors.muted)
+          : null,
+    );
+  }
+
+  Widget profileDivider() => Divider(
+    height: 1,
+    indent: 18,
+    endIndent: 18,
+    color: AppColors.border,
+  );
+
   Widget buildProfilePage() {
     final user = FirebaseAuth.instance.currentUser;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 90),
       children: [
-        const SizedBox(height: 12),
-        Text(
-          'My Profile',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-            color: AppColors.text,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'My Profile',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.text,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Settings',
+              onPressed: () => openScreen(const SettingsScreen()),
+              icon: Icon(Icons.settings_outlined, color: AppColors.text),
+            ),
+          ],
         ),
-        const SizedBox(height: 22),
-
+        const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: cCard,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
+          padding: const EdgeInsets.all(18),
+          decoration: softCard(24),
+          child: Row(
             children: [
               GestureDetector(
-                onTap: photoMenu,
+                onTap: () => openScreen(const EditProfileScreen()),
                 child: Stack(
                   children: [
-                    CircleAvatar(
-                      radius: 42,
-                      backgroundColor: AppColors.soft,
-                      backgroundImage:
-                      photoPath != null ? FileImage(File(photoPath!)) : null,
-                      child: photoPath == null
-                          ? const Icon(
-                        Icons.person_rounded,
-                        size: 44,
-                        color: AppColors.primary,
-                      )
-                          : null,
-                    ),
+                    avatar(40),
                     Positioned(
                       right: 0,
                       bottom: 0,
                       child: Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
-                          gradient: kGoldGradient,
+                          gradient: kGradient,
                           shape: BoxShape.circle,
                           border: Border.all(color: cCard, width: 2),
                         ),
                         child: const Icon(Icons.camera_alt_rounded,
-                            size: 14, color: Colors.white),
+                            size: 12, color: Colors.white),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                user?.displayName ?? userName,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.text,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                user?.email ?? 'Guest Account',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.muted,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isGuest ? 'Guest' : userName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      user?.email ?? 'Guest Account',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: () => openScreen(const EditProfileScreen()),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(110, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                      ),
+                      child: const Text('Edit Profile'),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-
         const SizedBox(height: 16),
         ProfileStatsRow(
           onNotes: () => openScreen(const StudyNotesScreen()),
         ),
-        const SizedBox(height: 25),
-        profileSectionTitle('LEARNING'),
-
-        profileOption(
-          icon: Icons.star_outline_rounded,
-          title: 'Saved Skills',
-          color: kGoldDark,
-          onTap: () => openScreen(const SavedSkillsScreen()),
+        const SizedBox(height: 18),
+        Container(
+          decoration: softCard(22),
+          child: Column(
+            children: [
+              profileRow(Icons.star_outline_rounded, 'Saved Skills',
+                      () => openScreen(const SavedSkillsScreen())),
+              profileDivider(),
+              profileRow(Icons.insights_rounded, 'Quiz History',
+                      () => openScreen(const QuizHistoryScreen())),
+              profileDivider(),
+              profileRow(Icons.note_alt_outlined, 'My Notes',
+                      () => openScreen(const StudyNotesScreen())),
+            ],
+          ),
         ),
-
-        profileOption(
-          icon: Icons.insights_rounded,
-          title: 'Quiz History',
-          onTap: () => openScreen(const QuizHistoryScreen()),
+        const SizedBox(height: 14),
+        Container(
+          decoration: softCard(22),
+          child: Column(
+            children: [
+              profileRow(Icons.video_library_outlined, 'My Recordings',
+                      () => openScreen(const MyRecordingsScreen())),
+              profileDivider(),
+              profileRow(Icons.notifications_none_rounded, 'Notifications',
+                      () => openScreen(const NotificationsScreen())),
+              profileDivider(),
+              profileRow(Icons.settings_outlined, 'Settings',
+                      () => openScreen(const SettingsScreen())),
+            ],
+          ),
         ),
-
-        profileOption(
-          icon: Icons.note_alt_outlined,
-          title: 'My Notes',
-          onTap: () => openScreen(const StudyNotesScreen()),
+        const SizedBox(height: 14),
+        Container(
+          decoration: softCard(22),
+          child: profileRow(Icons.logout_rounded, 'Log Out', logout,
+              danger: true, arrow: false),
         ),
-
-        const SizedBox(height: 24),
-        profileSectionTitle('ACCOUNT'),
-
-        profileOption(
-          icon: Icons.person_outline_rounded,
-          title: 'Account Information',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const AccountInformationScreen(),
-              ),
-            );
-          },
-        ),
-
-        profileOption(
-          icon: Icons.video_library_outlined,
-          title: 'My Recordings',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MyRecordingsScreen(),
-              ),
-            );
-          },
-        ),
-
-        const SizedBox(height: 24),
-        profileSectionTitle('PREFERENCES'),
-
-        profileOption(
-          icon: Icons.notifications_none_rounded,
-          title: 'Notifications',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => NotificationsScreen(),
-              ),
-            );
-          },
-        ),
-
-        profileOption(
-          icon: Icons.settings_outlined,
-          title: 'Settings',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const SettingsScreen(),
-              ),
-            );
-          },
-        ),
-
-        const SizedBox(height: 24),
-
-        profileOption(
-          icon: Icons.logout_rounded,
-          title: 'Logout',
-          color: Colors.red,
-          showArrow: false,
-          onTap: logout,
+        const SizedBox(height: 20),
+        Center(
+          child: Text(
+            'App version 1.0.0',
+            style: TextStyle(color: AppColors.muted, fontSize: 11),
+          ),
         ),
       ],
     );
@@ -2214,7 +2223,7 @@ class CategoryDetailScreen extends StatelessWidget {
     } else if (name.contains('gardening')) {
       return const Color(0xFF58A77D);
     } else if (name.contains('art')) {
-      return const Color(0xFF3FA79B);
+      return const Color(0xFF9C8AD8);
     } else if (name.contains('laboratory')) {
       return const Color(0xFF48A5BA);
     } else {
@@ -2327,7 +2336,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.smart_toy_rounded,
                 title: 'AI Camera',
-                accent: const Color(0xFF0F766E),
+                accent: const Color(0xFF7A66C2),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2372,7 +2381,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.analytics_rounded,
                 title: 'Study Progress',
-                accent: const Color(0xFF0F766E),
+                accent: const Color(0xFF7A66C2),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2956,13 +2965,13 @@ class StudyQuizScreen extends StatefulWidget {
 class LearningResourcesScreen extends StatelessWidget {
   const LearningResourcesScreen({super.key});
 
-  static const Color primary = Color(0xFF0F766E);
+  static const Color primary = Color(0xFF7A66C2);
 
   final List<Map<String, dynamic>> resources = const [
     {
       'category': 'Programming',
       'icon': Icons.code_rounded,
-      'color': Color(0xFF0F766E),
+      'color': Color(0xFF7A66C2),
       'topics': [
         'C++ Programming Basics',
         'Java Fundamentals',
@@ -2984,7 +2993,7 @@ class LearningResourcesScreen extends StatelessWidget {
     {
       'category': 'Study Skills',
       'icon': Icons.school_rounded,
-      'color': Color(0xFF3FA79B),
+      'color': Color(0xFF9C8AD8),
       'topics': [
         'Exam Preparation',
         'Time Management',
@@ -3007,7 +3016,7 @@ class LearningResourcesScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
+                colors: [Color(0xFF7A66C2), Color(0xFF9C8AD8)],
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -3100,7 +3109,7 @@ class LearningLessonScreen extends StatelessWidget {
   });
 
 
-  static const Color primary = Color(0xFF0F766E);
+  static const Color primary = Color(0xFF7A66C2);
 
   Map<String, dynamic> get lesson {
     final t = topic.toLowerCase();
@@ -3443,7 +3452,7 @@ class LearningLessonScreen extends StatelessWidget {
 class _StudyQuizScreenState extends State<StudyQuizScreen> {
   int currentQuestion = 0;
   final Map<int, int> selectedAnswers = {};
-  final Color primaryColor = const Color(0xFF0F766E);
+  final Color primaryColor = const Color(0xFF7A66C2);
 
   late final List<Map<String, dynamic>> questions =
       banks[widget.category] ?? studyQuestions;
@@ -3789,8 +3798,8 @@ class StudyProgressScreen extends StatefulWidget {
 }
 
 class _StudyProgressScreenState extends State<StudyProgressScreen> {
-  static const Color navy = Color(0xFF0B3D3A);
-  static const Color primary = Color(0xFF0F766E);
+  static const Color navy = Color(0xFF2E2A55);
+  static const Color primary = Color(0xFF7A66C2);
   static Color get background => cBg;
   static Color get ink => cText;
   static const Color muted = Color(0xFF64748B);
@@ -3909,7 +3918,7 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
     required Color lightColor,
   }) {
     return Container(
-      height: 125,
+      height: 100,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cCard,
@@ -4300,8 +4309,8 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                     icon: Icons.menu_book_rounded,
                     value: '$completedLessons',
                     label: 'Completed Lessons',
-                    color: const Color(0xFF2F9E94),
-                    lightColor: const Color(0xFFE0F7F3),
+                    color: const Color(0xFF8E7CD0),
+                    lightColor: const Color(0xFFE6E2F6),
                   ),
                 ],
               ),

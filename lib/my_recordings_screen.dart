@@ -287,7 +287,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
           'My Recordings',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        backgroundColor: const Color(0xFF0B3D3A),
+        backgroundColor: const Color(0xFF2E2A55),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -332,7 +332,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                       child: const Icon(
                         Icons.perm_media_outlined,
                         size: 48,
-                        color: Color(0xFF0F766E),
+                        color: Color(0xFF7A66C2),
                       ),
                     ),
                     const SizedBox(height: 22),
@@ -419,7 +419,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                               color: cSoft,
                               child: const Icon(
                                 Icons.broken_image_outlined,
-                                color: Color(0xFF0F766E),
+                                color: Color(0xFF7A66C2),
                               ),
                             );
                           },
@@ -433,7 +433,7 @@ class _MyRecordingsScreenState extends State<MyRecordingsScreen> {
                           ),
                           child: const Icon(
                             Icons.play_circle_fill_rounded,
-                            color: Color(0xFF0F766E),
+                            color: Color(0xFF7A66C2),
                             size: 33,
                           ),
                         ),
@@ -541,10 +541,10 @@ class PhotoViewerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B3D3A),
+      backgroundColor: const Color(0xFF2E2A55),
       appBar: AppBar(
         title: Text(category),
-        backgroundColor: const Color(0xFF0B3D3A),
+        backgroundColor: const Color(0xFF2E2A55),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -625,10 +625,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B3D3A),
+      backgroundColor: const Color(0xFF2E2A55),
       appBar: AppBar(
         title: Text(widget.category),
-        backgroundColor: const Color(0xFF0B3D3A),
+        backgroundColor: const Color(0xFF2E2A55),
         foregroundColor: Colors.white,
       ),
       body: Center(
