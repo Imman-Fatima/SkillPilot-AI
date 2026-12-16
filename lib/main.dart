@@ -6,7 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'firebase_options.dart';
-import 'live_camera_screen.dart';
+import 'package:camera/camera.dart';
 import 'my_recordings_screen.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
@@ -84,7 +84,7 @@ const List<SkillCategory> skillCategories = [
   SkillCategory(
     name: 'Art & Craft',
     icon: Icons.palette_outlined,
-    color: Color(0xFF8E7CD0),
+    color: Color(0xFF8B7CC3),
   ),
   SkillCategory(
     name: 'Laboratory',
@@ -1056,7 +1056,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BoxShadow(
             color: isDarkMode
                 ? const Color(0x66000000)
-                : const Color(0x33847BB0),
+                : const Color(0x338A84A8),
             blurRadius: 18,
             offset: const Offset(0, -4),
           ),
@@ -1265,7 +1265,7 @@ class _HomeScreenState extends State<HomeScreen> {
             GridAction(
               icon: Icons.menu_book_rounded,
               label: 'Resources',
-              color: const Color(0xFF9C8AD8),
+              color: const Color(0xFFA296D0),
               onTap: () => openScreen(const LearningResourcesScreen()),
             ),
             GridAction(
@@ -1440,7 +1440,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => openScreen(
-                            LiveCameraScreen(categoryName: category.name)),
+                            LivePracticeCamera(categoryName: category.name)),
                         icon: const Icon(Icons.videocam_rounded, size: 19),
                         label: const Text('Record'),
                       ),
@@ -2223,7 +2223,7 @@ class CategoryDetailScreen extends StatelessWidget {
     } else if (name.contains('gardening')) {
       return const Color(0xFF58A77D);
     } else if (name.contains('art')) {
-      return const Color(0xFF9C8AD8);
+      return const Color(0xFFA296D0);
     } else if (name.contains('laboratory')) {
       return const Color(0xFF48A5BA);
     } else {
@@ -2328,7 +2328,7 @@ class CategoryDetailScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) =>
-                        LiveCameraScreen(categoryName: category.name),
+                        LivePracticeCamera(categoryName: category.name),
                   ),
                 ),
               ),
@@ -2336,7 +2336,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.smart_toy_rounded,
                 title: 'AI Camera',
-                accent: const Color(0xFF7A66C2),
+                accent: const Color(0xFF7F70B8),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2381,7 +2381,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.analytics_rounded,
                 title: 'Study Progress',
-                accent: const Color(0xFF7A66C2),
+                accent: const Color(0xFF7F70B8),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2965,13 +2965,13 @@ class StudyQuizScreen extends StatefulWidget {
 class LearningResourcesScreen extends StatelessWidget {
   const LearningResourcesScreen({super.key});
 
-  static const Color primary = Color(0xFF7A66C2);
+  static const Color primary = Color(0xFF7F70B8);
 
   final List<Map<String, dynamic>> resources = const [
     {
       'category': 'Programming',
       'icon': Icons.code_rounded,
-      'color': Color(0xFF7A66C2),
+      'color': Color(0xFF7F70B8),
       'topics': [
         'C++ Programming Basics',
         'Java Fundamentals',
@@ -2993,7 +2993,7 @@ class LearningResourcesScreen extends StatelessWidget {
     {
       'category': 'Study Skills',
       'icon': Icons.school_rounded,
-      'color': Color(0xFF9C8AD8),
+      'color': Color(0xFFA296D0),
       'topics': [
         'Exam Preparation',
         'Time Management',
@@ -3016,7 +3016,7 @@ class LearningResourcesScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF7A66C2), Color(0xFF9C8AD8)],
+                colors: [Color(0xFF7F70B8), Color(0xFFA296D0)],
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -3109,7 +3109,7 @@ class LearningLessonScreen extends StatelessWidget {
   });
 
 
-  static const Color primary = Color(0xFF7A66C2);
+  static const Color primary = Color(0xFF7F70B8);
 
   Map<String, dynamic> get lesson {
     final t = topic.toLowerCase();
@@ -3452,7 +3452,7 @@ class LearningLessonScreen extends StatelessWidget {
 class _StudyQuizScreenState extends State<StudyQuizScreen> {
   int currentQuestion = 0;
   final Map<int, int> selectedAnswers = {};
-  final Color primaryColor = const Color(0xFF7A66C2);
+  final Color primaryColor = const Color(0xFF7F70B8);
 
   late final List<Map<String, dynamic>> questions =
       banks[widget.category] ?? studyQuestions;
@@ -3798,8 +3798,8 @@ class StudyProgressScreen extends StatefulWidget {
 }
 
 class _StudyProgressScreenState extends State<StudyProgressScreen> {
-  static const Color navy = Color(0xFF2E2A55);
-  static const Color primary = Color(0xFF7A66C2);
+  static const Color navy = Color(0xFF3B3558);
+  static const Color primary = Color(0xFF7F70B8);
   static Color get background => cBg;
   static Color get ink => cText;
   static const Color muted = Color(0xFF64748B);
@@ -3862,7 +3862,7 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
       } catch (_) {}
     }
 
-    // Load completed lessons
+    // Load completed le
     final completed =
         prefs.getStringList('skillpilot_completed_lessons_v1') ?? [];
 
@@ -4309,8 +4309,8 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                     icon: Icons.menu_book_rounded,
                     value: '$completedLessons',
                     label: 'Completed Lessons',
-                    color: const Color(0xFF8E7CD0),
-                    lightColor: const Color(0xFFE6E2F6),
+                    color: const Color(0xFF8B7CC3),
+                    lightColor: const Color(0xFFE6E3F3),
                   ),
                 ],
               ),
@@ -4438,6 +4438,341 @@ class _SavedSkillsScreenState extends State<SavedSkillsScreen> {
             ),
         ],
       ),
+    );
+  }
+}
+
+
+// --------------------------------------------------
+// LIVE CAMERA (practice recording)
+// --------------------------------------------------
+
+class LivePracticeCamera extends StatefulWidget {
+  final String categoryName;
+
+  const LivePracticeCamera({
+    super.key,
+    required this.categoryName,
+  });
+
+  @override
+  State<LivePracticeCamera> createState() => _LivePracticeCameraState();
+}
+
+class _LivePracticeCameraState extends State<LivePracticeCamera> {
+  CameraController? _controller;
+
+  bool _isLoading = true;
+  bool _isRecording = false;
+
+  String? _errorMessage;
+  String? _recordedVideoPath;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      final cameras = await availableCameras();
+
+      if (cameras.isEmpty) {
+        throw Exception('No camera found on this device.');
+      }
+
+      final camera = cameras.firstWhere(
+            (camera) =>
+        camera.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+
+      final controller = CameraController(
+        camera,
+        ResolutionPreset.high,
+        enableAudio: true,
+      );
+
+      await controller.initialize();
+
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+
+      setState(() {
+        _controller = controller;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_controller == null ||
+        !_controller!.value.isInitialized ||
+        _isRecording) {
+      return;
+    }
+
+    try {
+      await _controller!.startVideoRecording();
+
+      if (!mounted) return;
+
+      setState(() {
+        _isRecording = true;
+        _recordedVideoPath = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Recording error: $e'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (_controller == null || !_isRecording) return;
+
+    try {
+      final video = await _controller!.stopVideoRecording();
+
+      // Get permanent app storage directory.
+      final appDirectory =
+      await getApplicationDocumentsDirectory();
+
+      // Create category-wise folders.
+      final categoryFolderName = widget.categoryName
+          .replaceAll(RegExp(r'[^\w\s-]'), '')
+          .trim()
+          .replaceAll(RegExp(r'\s+'), '_');
+
+      final recordingsDirectory = Directory(
+        '${appDirectory.path}/SkillPilotAI/recordings/$categoryFolderName',
+      );
+
+      if (!await recordingsDirectory.exists()) {
+        await recordingsDirectory.create(
+          recursive: true,
+        );
+      }
+
+      // Generate unique video filename.
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch;
+
+      final savedFile = File(
+        '${recordingsDirectory.path}/practice_$timestamp.mp4',
+      );
+
+      // Copy recorded video into permanent app storage.
+      await File(video.path).copy(savedFile.path);
+
+      if (!mounted) return;
+
+      setState(() {
+        _isRecording = false;
+        _recordedVideoPath = savedFile.path;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${widget.categoryName} video saved successfully!',
+          ),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isRecording = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save video: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF121120),
+      appBar: AppBar(
+        title: Text(
+          '${widget.categoryName} Practice',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: const Color(0xFF3B3558),
+        foregroundColor: Colors.white,
+      ),
+      body: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Colors.white,
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Camera Error:\n$_errorMessage',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    if (_controller == null ||
+        !_controller!.value.isInitialized) {
+      return const Center(
+        child: Text(
+          'Camera is not available.',
+          style: TextStyle(color: Colors.white),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              _isRecording
+                  ? Icons.fiber_manual_record
+                  : Icons.camera_alt,
+              color: _isRecording
+                  ? Colors.red
+                  : Colors.greenAccent,
+              size: 16,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _isRecording
+                  ? 'RECORDING IN PROGRESS'
+                  : 'CAMERA READY',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
+            ),
+          ],
+        ),
+
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: CameraPreview(_controller!),
+            ),
+          ),
+        ),
+
+        ElevatedButton.icon(
+          onPressed: _isRecording
+              ? _stopRecording
+              : _startRecording,
+          icon: Icon(
+            _isRecording
+                ? Icons.stop_circle
+                : Icons.fiber_manual_record,
+          ),
+          label: Text(
+            _isRecording
+                ? 'Stop Recording'
+                : 'Start Recording',
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _isRecording
+                ? Colors.red
+                : const Color(0xFF7F70B8),
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 30,
+              vertical: 16,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        Text(
+          'Practice category: ${widget.categoryName}',
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+          ),
+        ),
+
+        if (_recordedVideoPath != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.check_circle,
+                  color: Colors.greenAccent,
+                  size: 25,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Video saved successfully!',
+                  style: TextStyle(
+                    color: Colors.greenAccent,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+        const SizedBox(height: 20),
+      ],
     );
   }
 }

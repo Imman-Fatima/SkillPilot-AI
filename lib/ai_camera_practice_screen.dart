@@ -345,13 +345,13 @@ class _AICameraPracticeScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B3D3A),
+      backgroundColor: const Color(0xFF3B3558),
       appBar: AppBar(
         title: const Text(
           'AI Camera',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF0B3D3A),
+        backgroundColor: const Color(0xFF3B3558),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -426,7 +426,7 @@ class _AICameraPracticeScreenState
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF0B3D3A),
+                          color: Color(0xFF3B3558),
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -446,7 +446,7 @@ class _AICameraPracticeScreenState
                         Icons.flip_camera_ios_rounded,
                       ),
                       iconSize: 29,
-                      color: const Color(0xFF0F766E),
+                      color: const Color(0xFF7F70B8),
                     ),
                     GestureDetector(
                       onTap: isInitializing ||
@@ -460,7 +460,7 @@ class _AICameraPracticeScreenState
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFF0F766E),
+                            color: const Color(0xFF7F70B8),
                             width: 4,
                           ),
                         ),
@@ -469,7 +469,7 @@ class _AICameraPracticeScreenState
                             height: 52,
                             width: 52,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF0F766E),
+                              color: Color(0xFF7F70B8),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -490,7 +490,7 @@ class _AICameraPracticeScreenState
                       iconSize: 31,
                       color: isRecording
                           ? Colors.red
-                          : const Color(0xFF0F766E),
+                          : const Color(0xFF7F70B8),
                     ),
                   ],
                 ),

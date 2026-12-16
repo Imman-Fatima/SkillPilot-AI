@@ -1,23 +1,22 @@
-
 import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
-class LiveCameraScreen extends StatefulWidget {
+class LivePracticeCamera extends StatefulWidget {
   final String categoryName;
 
-  const LiveCameraScreen({
+  const LivePracticeCamera({
     super.key,
     required this.categoryName,
   });
 
   @override
-  State<LiveCameraScreen> createState() => _LiveCameraScreenState();
+  State<LivePracticeCamera> createState() => _LivePracticeCameraState();
 }
 
-class _LiveCameraScreenState extends State<LiveCameraScreen> {
+class _LivePracticeCameraState extends State<LivePracticeCamera> {
   CameraController? _controller;
 
   bool _isLoading = true;
@@ -178,7 +177,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121127),
+      backgroundColor: const Color(0xFF121120),
       appBar: AppBar(
         title: Text(
           '${widget.categoryName} Practice',
@@ -186,7 +185,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: const Color(0xFF2E2A55),
+        backgroundColor: const Color(0xFF3B3558),
         foregroundColor: Colors.white,
       ),
       body: _buildBody(),
@@ -285,7 +284,7 @@ class _LiveCameraScreenState extends State<LiveCameraScreen> {
           style: ElevatedButton.styleFrom(
             backgroundColor: _isRecording
                 ? Colors.red
-                : const Color(0xFF7A66C2),
+                : const Color(0xFF7F70B8),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(
               horizontal: 30,

@@ -9,8 +9,8 @@ import 'app_theme.dart';
 // ---------------------------------------------------------------------
 // Gold accent colours (used as small touches on top of the teal theme)
 // ---------------------------------------------------------------------
-const Color kGold = Color(0xFF9C8AD8);
-const Color kGoldDark = Color(0xFF7A66C2);
+const Color kGold = Color(0xFFA296D0);
+const Color kGoldDark = Color(0xFF7F70B8);
 
 const LinearGradient kGoldGradient = LinearGradient(
   colors: [kGoldDark, kGold],
