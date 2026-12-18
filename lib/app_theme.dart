@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const Color kDeep = Color(0xFF3B3558);
-const Color kTeal = Color(0xFF7F70B8);
-const Color kMint = Color(0xFFA296D0);
-const Color kBg = Color(0xFFECEBF3);
-const Color kMuted = Color(0xFF777390);
+const Color kDeep = Color(0xFF1E2A4A);
+const Color kTeal = Color(0xFF2F6FEB);
+const Color kMint = Color(0xFF60A5FA);
+const Color kBg = Color(0xFFEAF0FA);
+const Color kMuted = Color(0xFF64748B);
 
 // ---------- light / dark mode ----------
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 
 bool get isDarkMode => themeNotifier.value == ThemeMode.dark;
 
-Color get cBg => isDarkMode ? const Color(0xFF1A1928) : kBg;
+Color get cBg => isDarkMode ? const Color(0xFF0B1220) : kBg;
 Color get cCard =>
-    isDarkMode ? const Color(0xFF252338) : const Color(0xFFF4F3F9);
-Color get cText => isDarkMode ? const Color(0xFFEDEBFF) : kDeep;
-Color get cMuted => isDarkMode ? const Color(0xFFA9A7CC) : kMuted;
+    isDarkMode ? const Color(0xFF111B2E) : const Color(0xFFF5F8FD);
+Color get cText => isDarkMode ? const Color(0xFFE6EEFF) : kDeep;
+Color get cMuted => isDarkMode ? const Color(0xFF9FB3D1) : kMuted;
 Color get cBorder =>
-    isDarkMode ? const Color(0xFF38355A) : const Color(0xFFDEDBEA);
+    isDarkMode ? const Color(0xFF223049) : const Color(0xFFD9E2F2);
 Color get cSoft =>
-    isDarkMode ? const Color(0xFF2F2C4D) : const Color(0xFFDAD5EC);
+    isDarkMode ? const Color(0xFF1B2A44) : const Color(0xFFD6E3F8);
 
 Future<void> loadSavedTheme() async {
   try {
@@ -40,7 +40,7 @@ Future<void> setDarkMode(bool dark) async {
 }
 
 const LinearGradient kGradient = LinearGradient(
-  colors: [kTeal, Color(0xFFA296D0)],
+  colors: [kTeal, Color(0xFF60A5FA)],
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
 );
@@ -52,17 +52,17 @@ ThemeData skillPilotTheme({bool dark = false}) {
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'Roboto',
-    scaffoldBackgroundColor: dark ? const Color(0xFF1A1928) : kBg,
+    scaffoldBackgroundColor: dark ? const Color(0xFF0B1220) : kBg,
     colorScheme: ColorScheme.fromSeed(
       seedColor: kTeal,
       primary: dark ? kMint : kTeal,
       brightness: dark ? Brightness.dark : Brightness.light,
     ),
     cardTheme: CardThemeData(
-      color: dark ? const Color(0xFF252338) : const Color(0xFFF4F3F9),
+      color: dark ? const Color(0xFF111B2E) : const Color(0xFFF5F8FD),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? const Color(0xFF121120) : kDeep,
+      backgroundColor: dark ? const Color(0xFF070D1A) : kDeep,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
@@ -84,10 +84,10 @@ ThemeData skillPilotTheme({bool dark = false}) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 52),
-          foregroundColor: dark ? const Color(0xFFEDEBFF) : kDeep,
-          backgroundColor: dark ? const Color(0xFF252338) : const Color(0xFFF4F3F9),
+          foregroundColor: dark ? const Color(0xFFE6EEFF) : kDeep,
+          backgroundColor: dark ? const Color(0xFF111B2E) : const Color(0xFFF5F8FD),
           side: BorderSide(
-              color: dark ? const Color(0xFF38355A) : const Color(0xFFCFCAE3)),
+              color: dark ? const Color(0xFF223049) : const Color(0xFFC5D5F0)),
           shape: shape),
     ),
     navigationBarTheme: NavigationBarThemeData(
@@ -99,7 +99,7 @@ ThemeData skillPilotTheme({bool dark = false}) {
               : FontWeight.w500,
           color: states.contains(WidgetState.selected)
               ? (dark ? kMint : kTeal)
-              : (dark ? const Color(0xFFA9A7CC) : kMuted),
+              : (dark ? const Color(0xFF9FB3D1) : kMuted),
         ),
       ),
     ),
@@ -122,7 +122,7 @@ BoxDecoration softCard([double radius = 20]) => BoxDecoration(
   ]
       : const [
     BoxShadow(
-        color: Color(0x338A84A8),
+        color: Color(0x337A92BC),
         blurRadius: 14,
         offset: Offset(5, 5)),
     BoxShadow(
@@ -160,7 +160,7 @@ class GradientButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             boxShadow: const [
               BoxShadow(
-                  color: Color(0x557F70B8),
+                  color: Color(0x552F6FEB),
                   blurRadius: 14,
                   offset: Offset(0, 6)),
             ],

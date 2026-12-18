@@ -10,8 +10,8 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
-const Color cortexPrimary = Color(0xFF7F70B8);
-const Color cortexNavy = Color(0xFF3B3558);
+const Color cortexPrimary = Color(0xFF2F6FEB);
+const Color cortexNavy = Color(0xFF1E2A4A);
 
 class AIChatbotScreen extends StatefulWidget {
   final Future<void> Function()? onLogout;
@@ -91,14 +91,14 @@ class _AIChatbotScreenState extends State<AIChatbotScreen> {
 
   Color get background =>
       darkMode
-          ? const Color(0xFF1A1928)
-          : const Color(0xFFECEBF3);
+          ? const Color(0xFF0B1220)
+          : const Color(0xFFEAF0FA);
 
   Color get surface =>
-      darkMode ? const Color(0xFF252338) : const Color(0xFFF4F3F9);
+      darkMode ? const Color(0xFF111B2E) : const Color(0xFFF5F8FD);
 
   Color get textColor =>
-      darkMode ? Colors.white : const Color(0xFF3B3558);
+      darkMode ? Colors.white : const Color(0xFF1E2A4A);
 
   Color get mutedColor =>
       darkMode ? const Color(0xFFB0BCD0) : const Color(0xFF64748B);
@@ -1147,15 +1147,15 @@ class CortexHistoryPage extends StatefulWidget {
 
 class _CortexHistoryPageState extends State<CortexHistoryPage> {
   Color get background => widget.darkMode
-      ? const Color(0xFF1A1928)
-      : const Color(0xFFECEBF3);
+      ? const Color(0xFF0B1220)
+      : const Color(0xFFEAF0FA);
 
   Color get surface => widget.darkMode
-      ? const Color(0xFF252338)
+      ? const Color(0xFF111B2E)
       : Colors.white;
 
   Color get textColor =>
-      widget.darkMode ? Colors.white : const Color(0xFF3B3558);
+      widget.darkMode ? Colors.white : const Color(0xFF1E2A4A);
 
   Color get mutedColor =>
       widget.darkMode ? const Color(0xFFB0BCD0) : const Color(0xFF64748B);
@@ -1323,7 +1323,7 @@ class _CortexHistoryPageState extends State<CortexHistoryPage> {
                   vertical: 7,
                 ),
                 leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFDAD5EC),
+                  backgroundColor: Color(0xFFD6E3F8),
                   child: Icon(
                     Icons.chat_bubble_outline,
                     color: cortexPrimary,
@@ -1441,12 +1441,12 @@ class _CortexSettingsPageState extends State<CortexSettingsPage> {
   }
 
   Color get background =>
-      darkMode ? const Color(0xFF1A1928) : const Color(0xFFECEBF3);
+      darkMode ? const Color(0xFF0B1220) : const Color(0xFFEAF0FA);
 
-  Color get surface => darkMode ? const Color(0xFF252338) : const Color(0xFFF4F3F9);
+  Color get surface => darkMode ? const Color(0xFF111B2E) : const Color(0xFFF5F8FD);
 
   Color get textColor =>
-      darkMode ? Colors.white : const Color(0xFF3B3558);
+      darkMode ? Colors.white : const Color(0xFF1E2A4A);
 
   Color get mutedColor =>
       darkMode ? const Color(0xFFB0BCD0) : const Color(0xFF64748B);
@@ -1725,7 +1725,7 @@ class CortexAccountPage extends StatelessWidget {
     final verified = user?.emailVerified ?? false;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFECEBF3),
+      backgroundColor: const Color(0xFFEAF0FA),
       appBar: AppBar(
         backgroundColor: cortexNavy,
         foregroundColor: Colors.white,
@@ -1806,7 +1806,7 @@ class CortexAccountPage extends StatelessWidget {
           const Text(
             'Account Information',
             style: TextStyle(
-              color: Color(0xFF3B3558),
+              color: Color(0xFF1E2A4A),
               fontSize: 18,
               fontWeight: FontWeight.bold,
             ),

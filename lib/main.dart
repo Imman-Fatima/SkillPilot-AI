@@ -19,8 +19,9 @@ import 'app_theme.dart';
 import 'app_stats.dart';
 import 'ai_quiz_screen.dart';
 import 'edit_profile_screen.dart';
-import 'auth/auth_widgets.dart';
-
+import 'skill_hub.dart';
+import 'skill_screens.dart';
+import 'art_screens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +49,7 @@ Future<void> main() async {
 class AppColors {
   static const Color primary = kTeal;
   static const Color dark = kDeep;
-  static const Color accent = Color(0xFFF59E0B);
+  static const Color accent = Color(0xFF2F6FEB);
   static Color get bg => cBg;
   static Color get text => cText;
   static Color get muted => cMuted;
@@ -76,27 +77,27 @@ const List<SkillCategory> skillCategories = [
   SkillCategory(
     name: 'Cooking',
     icon: Icons.restaurant_outlined,
-    color: Color(0xFFE8664A),
+    color: Color(0xFF2F6FEB),
   ),
   SkillCategory(
     name: 'Gardening',
     icon: Icons.eco_outlined,
-    color: Color(0xFF2F8F5B),
+    color: Color(0xFF0EA5E9),
   ),
   SkillCategory(
     name: 'Art & Craft',
     icon: Icons.palette_outlined,
-    color: Color(0xFF8B7CC3),
+    color: Color(0xFF6366F1),
   ),
   SkillCategory(
     name: 'Laboratory',
     icon: Icons.science_outlined,
-    color: Color(0xFF2E86B8),
+    color: Color(0xFF0891B2),
   ),
   SkillCategory(
     name: 'Study & Academics',
     icon: Icons.menu_book_outlined,
-    color: Color(0xFFB45309),
+    color: Color(0xFF3B82F6),
   ),
 ];
 
@@ -305,6 +306,131 @@ class _SplashScreenState extends State<SplashScreen>
 // SHARED AUTH WIDGETS
 // --------------------------------------------------
 
+class AuthLayout extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const AuthLayout({
+    super.key,
+    required this.title,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(gradient: kGradient),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              if (Navigator.canPop(context))
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: BackButton(color: Colors.white),
+                ),
+              const SizedBox(height: 14),
+              const CircleAvatar(
+                radius: 34,
+                backgroundColor: Colors.white,
+                child: Icon(Icons.psychology_alt_rounded,
+                    size: 42, color: kTeal),
+              ),
+              const SizedBox(height: 12),
+              Text(title,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 22),
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: cBg,
+                    borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(34)),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 30),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: children,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+InputDecoration inputDecoration(String label, IconData icon) {
+  OutlineInputBorder border(Color color, [double width = 1]) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(18),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  return InputDecoration(
+    labelText: label,
+    prefixIcon: Icon(icon, color: AppColors.primary),
+    filled: true,
+    fillColor: cCard,
+    border: border(AppColors.border),
+    enabledBorder: border(AppColors.border),
+    focusedBorder: border(AppColors.primary, 1.6),
+  );
+}
+
+Widget orDivider() {
+  return Padding(
+    padding: EdgeInsets.symmetric(vertical: 18),
+    child: Row(
+      children: [
+        Expanded(child: Divider(color: AppColors.border)),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12),
+          child: Text('OR',
+              style: TextStyle(color: AppColors.muted, fontSize: 11)),
+        ),
+        Expanded(child: Divider(color: AppColors.border)),
+      ],
+    ),
+  );
+}
+
+Widget googleSignInButton({
+  required bool isLoading,
+  required VoidCallback onPressed,
+}) {
+  return OutlinedButton(
+    onPressed: isLoading ? null : onPressed,
+    child: const Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          'G',
+          style: TextStyle(
+            color: Color(0xFF4285F4),
+            fontSize: 21,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        SizedBox(width: 12),
+        Text('Continue with Google',
+            style: TextStyle(fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
+}
+
+// --------------------------------------------------
 // LOGIN SCREEN
 // --------------------------------------------------
 
@@ -933,7 +1059,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BoxShadow(
             color: isDarkMode
                 ? const Color(0x66000000)
-                : const Color(0x338A84A8),
+                : const Color(0x337A92BC),
             blurRadius: 18,
             offset: const Offset(0, -4),
           ),
@@ -1136,13 +1262,13 @@ class _HomeScreenState extends State<HomeScreen> {
             GridAction(
               icon: Icons.video_library_rounded,
               label: 'Recordings',
-              color: const Color(0xFF2E86B8),
+              color: const Color(0xFF0891B2),
               onTap: () => openScreen(const MyRecordingsScreen()),
             ),
             GridAction(
               icon: Icons.menu_book_rounded,
               label: 'Resources',
-              color: const Color(0xFFA296D0),
+              color: const Color(0xFF6366F1),
               onTap: () => openScreen(const LearningResourcesScreen()),
             ),
             GridAction(
@@ -1156,6 +1282,24 @@ class _HomeScreenState extends State<HomeScreen> {
               label: 'History',
               color: AppColors.primary,
               onTap: () => openScreen(const QuizHistoryScreen()),
+            ),
+            GridAction(
+              icon: Icons.timer_rounded,
+              label: 'Timer',
+              color: AppColors.primary,
+              onTap: () => openScreen(const TimerScreen()),
+            ),
+            GridAction(
+              icon: Icons.military_tech_rounded,
+              label: 'Badges',
+              color: AppColors.primary,
+              onTap: () => openScreen(const BadgesScreen()),
+            ),
+            GridAction(
+              icon: Icons.flag_rounded,
+              label: 'Challenge',
+              color: AppColors.primary,
+              onTap: () => openScreen(const DailyChallengeScreen()),
             ),
           ],
         ),
@@ -2096,15 +2240,15 @@ class CategoryDetailScreen extends StatelessWidget {
     final name = category.name.toLowerCase();
 
     if (name.contains('cooking')) {
-      return const Color(0xFFE97861);
+      return const Color(0xFF2F6FEB);
     } else if (name.contains('gardening')) {
-      return const Color(0xFF58A77D);
+      return const Color(0xFF0EA5E9);
     } else if (name.contains('art')) {
-      return const Color(0xFFA296D0);
+      return const Color(0xFF6366F1);
     } else if (name.contains('laboratory')) {
-      return const Color(0xFF48A5BA);
+      return const Color(0xFF0891B2);
     } else {
-      return const Color(0xFFB45309);
+      return const Color(0xFF3B82F6);
     }
   }
 
@@ -2174,10 +2318,11 @@ class CategoryDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
+            ...buildSkillTools(context, category.name),
             ActionTile(
               icon: Icons.quiz_rounded,
               title: 'Take Quiz',
-              color: const Color(0xFFF59E0B),
+              color: const Color(0xFF2F6FEB),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2188,7 +2333,7 @@ class CategoryDetailScreen extends StatelessWidget {
             ActionTile(
               icon: Icons.auto_awesome_rounded,
               title: 'Ask Cortex',
-              color: const Color(0xFFD6488F),
+              color: const Color(0xFF3B82F6),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2213,7 +2358,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.smart_toy_rounded,
                 title: 'AI Camera',
-                accent: const Color(0xFF7F70B8),
+                accent: const Color(0xFF2F6FEB),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2244,7 +2389,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.menu_book_rounded,
                 title: 'Learning Resources',
-                accent: const Color(0xFF58A77D),
+                accent: const Color(0xFF0EA5E9),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2258,7 +2403,7 @@ class CategoryDetailScreen extends StatelessWidget {
               _activityCard(
                 icon: Icons.analytics_rounded,
                 title: 'Study Progress',
-                accent: const Color(0xFF7F70B8),
+                accent: const Color(0xFF2F6FEB),
                 onTap: () {
                   Navigator.push(
                     context,
@@ -2491,7 +2636,7 @@ class _StudyNotesScreenState extends State<StudyNotesScreen> {
     await saveNotes();
   }
 
-  final Color studyColor = const Color(0xFFB45309);
+  final Color studyColor = const Color(0xFF2F6FEB);
 
   @override
   void initState() {
@@ -2842,13 +2987,13 @@ class StudyQuizScreen extends StatefulWidget {
 class LearningResourcesScreen extends StatelessWidget {
   const LearningResourcesScreen({super.key});
 
-  static const Color primary = Color(0xFF7F70B8);
+  static const Color primary = Color(0xFF2F6FEB);
 
   final List<Map<String, dynamic>> resources = const [
     {
       'category': 'Programming',
       'icon': Icons.code_rounded,
-      'color': Color(0xFF7F70B8),
+      'color': Color(0xFF2F6FEB),
       'topics': [
         'C++ Programming Basics',
         'Java Fundamentals',
@@ -2859,7 +3004,7 @@ class LearningResourcesScreen extends StatelessWidget {
     {
       'category': 'Computer Science',
       'icon': Icons.computer_rounded,
-      'color': Color(0xFF58A77D),
+      'color': Color(0xFF0EA5E9),
       'topics': [
         'Data Structures',
         'Operating Systems',
@@ -2870,7 +3015,7 @@ class LearningResourcesScreen extends StatelessWidget {
     {
       'category': 'Study Skills',
       'icon': Icons.school_rounded,
-      'color': Color(0xFFA296D0),
+      'color': Color(0xFF6366F1),
       'topics': [
         'Exam Preparation',
         'Time Management',
@@ -2893,7 +3038,7 @@ class LearningResourcesScreen extends StatelessWidget {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF7F70B8), Color(0xFFA296D0)],
+                colors: [Color(0xFF2F6FEB), Color(0xFF6366F1)],
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -2986,7 +3131,7 @@ class LearningLessonScreen extends StatelessWidget {
   });
 
 
-  static const Color primary = Color(0xFF7F70B8);
+  static const Color primary = Color(0xFF2F6FEB);
 
   Map<String, dynamic> get lesson {
     final t = topic.toLowerCase();
@@ -3329,7 +3474,7 @@ class LearningLessonScreen extends StatelessWidget {
 class _StudyQuizScreenState extends State<StudyQuizScreen> {
   int currentQuestion = 0;
   final Map<int, int> selectedAnswers = {};
-  final Color primaryColor = const Color(0xFF7F70B8);
+  final Color primaryColor = const Color(0xFF2F6FEB);
 
   late final List<Map<String, dynamic>> questions =
       banks[widget.category] ?? studyQuestions;
@@ -3675,8 +3820,8 @@ class StudyProgressScreen extends StatefulWidget {
 }
 
 class _StudyProgressScreenState extends State<StudyProgressScreen> {
-  static const Color navy = Color(0xFF3B3558);
-  static const Color primary = Color(0xFF7F70B8);
+  static const Color navy = Color(0xFF1E2A4A);
+  static const Color primary = Color(0xFF2F6FEB);
   static Color get background => cBg;
   static Color get ink => cText;
   static const Color muted = Color(0xFF64748B);
@@ -3739,7 +3884,7 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
       } catch (_) {}
     }
 
-    // Load completed le
+    // Load completed lessons
     final completed =
         prefs.getStringList('skillpilot_completed_lessons_v1') ?? [];
 
@@ -4019,12 +4164,12 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                       height: 42,
                       width: 42,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF1E8),
+                        color: const Color(0xFFE3ECFA),
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: const Icon(
                         Icons.emoji_events_rounded,
-                        color: Color(0xFFF59E0B),
+                        color: Color(0xFF2F6FEB),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -4165,29 +4310,29 @@ class _StudyProgressScreenState extends State<StudyProgressScreen> {
                     icon: Icons.edit_note_rounded,
                     value: '$totalNotes',
                     label: 'Total Notes',
-                    color: const Color(0xFF2196D2),
-                    lightColor: const Color(0xFFE5F3FC),
+                    color: const Color(0xFF2F6FEB),
+                    lightColor: const Color(0xFFE3ECFA),
                   ),
                   statisticCard(
                     icon: Icons.quiz_rounded,
                     value: '$quizAttempts',
                     label: 'Quizzes Attempted',
-                    color: const Color(0xFFFF7043),
-                    lightColor: const Color(0xFFFFEEE8),
+                    color: const Color(0xFF3B82F6),
+                    lightColor: const Color(0xFFE3ECFA),
                   ),
                   statisticCard(
                     icon: Icons.trending_up_rounded,
                     value: '${averageScore.round()}%',
                     label: 'Average Score',
-                    color: const Color(0xFF35A66A),
-                    lightColor: const Color(0xFFE8F7EE),
+                    color: const Color(0xFF0EA5E9),
+                    lightColor: const Color(0xFFDFF3FB),
                   ),
                   statisticCard(
                     icon: Icons.menu_book_rounded,
                     value: '$completedLessons',
                     label: 'Completed Lessons',
-                    color: const Color(0xFF8B7CC3),
-                    lightColor: const Color(0xFFE6E3F3),
+                    color: const Color(0xFF3B82F6),
+                    lightColor: const Color(0xFFE3ECFA),
                   ),
                 ],
               ),
@@ -4497,7 +4642,7 @@ class _LivePracticeCameraState extends State<LivePracticeCamera> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF121120),
+      backgroundColor: const Color(0xFF070D1A),
       appBar: AppBar(
         title: Text(
           '${widget.categoryName} Practice',
@@ -4505,7 +4650,7 @@ class _LivePracticeCameraState extends State<LivePracticeCamera> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: const Color(0xFF3B3558),
+        backgroundColor: const Color(0xFF1E2A4A),
         foregroundColor: Colors.white,
       ),
       body: _buildBody(),
@@ -4604,7 +4749,7 @@ class _LivePracticeCameraState extends State<LivePracticeCamera> {
           style: ElevatedButton.styleFrom(
             backgroundColor: _isRecording
                 ? Colors.red
-                : const Color(0xFF7F70B8),
+                : const Color(0xFF2F6FEB),
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(
               horizontal: 30,

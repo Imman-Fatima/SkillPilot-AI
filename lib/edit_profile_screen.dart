@@ -73,7 +73,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PhotoViewerScreen(path: photo!, onChange: changePhoto),
+        builder: (_) => ProfilePhotoViewer(path: photo!, onChange: changePhoto),
       ),
     );
   }
@@ -253,8 +253,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
 
 /// Full-screen profile picture viewer (pinch to zoom).
-class PhotoViewerScreen extends StatelessWidget {
-  const PhotoViewerScreen({
+class ProfilePhotoViewer extends StatelessWidget {
+  const ProfilePhotoViewer({
     super.key,
     required this.path,
     required this.onChange,

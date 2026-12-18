@@ -284,6 +284,27 @@ class _AICameraPracticeScreenState
     }
   }
 
+  String get skillHint {
+    final n = widget.categoryName.toLowerCase();
+    if (n.contains('cook')) {
+      return 'Judge the dish or kitchen technique: doneness, colour, plating, '
+          'cutting, hygiene and kitchen safety.';
+    }
+    if (n.contains('garden')) {
+      return 'Judge the plant or gardening work: plant health, leaf colour, '
+          'soil, watering, pests, spacing and tool safety.';
+    }
+    if (n.contains('lab')) {
+      return 'Judge the lab setup: apparatus arrangement, labelling, safety '
+          'gear (gloves, goggles, coat) and good lab practice.';
+    }
+    if (n.contains('art')) {
+      return 'Judge the artwork or craft: composition, colours, shading, '
+          'neatness and creativity.';
+    }
+    return '';
+  }
+
   Future<void> getFeedback() async {
     final path = lastPhotoPath;
     if (path == null || isAnalyzing) return;
@@ -302,9 +323,9 @@ class _AICameraPracticeScreenState
         Content.multi([
           TextPart(
               'You are Cortex, a practical skills tutor. The learner is '
-                  'practising ${widget.categoryName}. In plain text without '
-                  'markdown, say what you see, one thing done well, one thing to '
-                  'improve and any safety tip. If unsure, say so.'),
+                  'practising ${widget.categoryName}. $skillHint In plain text '
+                  'without markdown, say what you see, one thing done well, one '
+                  'thing to improve and any safety tip. If unsure, say so.'),
           InlineDataPart('image/jpeg', bytes),
         ]),
       ]);
@@ -345,13 +366,13 @@ class _AICameraPracticeScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF3B3558),
+      backgroundColor: const Color(0xFF1E2A4A),
       appBar: AppBar(
         title: const Text(
           'AI Camera',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        backgroundColor: const Color(0xFF3B3558),
+        backgroundColor: const Color(0xFF1E2A4A),
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
@@ -426,7 +447,7 @@ class _AICameraPracticeScreenState
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Color(0xFF3B3558),
+                          color: Color(0xFF1E2A4A),
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -446,7 +467,7 @@ class _AICameraPracticeScreenState
                         Icons.flip_camera_ios_rounded,
                       ),
                       iconSize: 29,
-                      color: const Color(0xFF7F70B8),
+                      color: const Color(0xFF2F6FEB),
                     ),
                     GestureDetector(
                       onTap: isInitializing ||
@@ -460,7 +481,7 @@ class _AICameraPracticeScreenState
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFF7F70B8),
+                            color: const Color(0xFF2F6FEB),
                             width: 4,
                           ),
                         ),
@@ -469,7 +490,7 @@ class _AICameraPracticeScreenState
                             height: 52,
                             width: 52,
                             decoration: const BoxDecoration(
-                              color: Color(0xFF7F70B8),
+                              color: Color(0xFF2F6FEB),
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -490,7 +511,7 @@ class _AICameraPracticeScreenState
                       iconSize: 31,
                       color: isRecording
                           ? Colors.red
-                          : const Color(0xFF7F70B8),
+                          : const Color(0xFF2F6FEB),
                     ),
                   ],
                 ),
