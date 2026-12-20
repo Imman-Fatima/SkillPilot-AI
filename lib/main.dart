@@ -22,7 +22,10 @@ import 'edit_profile_screen.dart';
 import 'skill_hub.dart';
 import 'skill_screens.dart';
 import 'art_screens.dart';
-
+import 'academic_summarizer_v5_screen.dart';
+import 'dart:typed_data';
+import 'live_training_screen.dart';
+import 'training_history_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -2371,7 +2374,38 @@ class CategoryDetailScreen extends StatelessWidget {
                 },
               ),
             ],
+
+            if (!isStudy)
+              _activityCard(
+                icon: Icons.play_circle_fill_rounded,
+                title: 'Live AI Training',
+                accent: const Color(0xFF10B981),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => LiveTrainingScreen(
+                        categoryName: category.name,
+                      ),
+                    ),
+                  );
+                },
+              ),
+
             if (isStudy) ...[
+              _activityCard(
+                icon: Icons.auto_awesome_rounded,
+                title: 'AI Academic Summarizer',
+                accent: const Color(0xFF6366F1),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AcademicSummarizerV5Screen(),
+                    ),
+                  );
+                },
+              ),
               _activityCard(
                 icon: Icons.note_alt_rounded,
                 title: 'Study Notes',
@@ -2385,7 +2419,6 @@ class CategoryDetailScreen extends StatelessWidget {
                   );
                 },
               ),
-
               _activityCard(
                 icon: Icons.menu_book_rounded,
                 title: 'Learning Resources',
@@ -2412,8 +2445,12 @@ class CategoryDetailScreen extends StatelessWidget {
                     ),
                   );
                 },
+
               ),
-            ] else ...[
+
+            ]
+
+            else ...[
               _activityCard(
                 icon: Icons.video_library_rounded,
                 title: 'My Recordings',
@@ -2427,7 +2464,21 @@ class CategoryDetailScreen extends StatelessWidget {
                   );
                 },
               ),
-
+              _activityCard(
+                icon: Icons.history_rounded,
+                title: 'Training History',
+                accent: const Color(0xFF10B981),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => TrainingHistoryScreen(
+                        categoryName: category.name,
+                      ),
+                    ),
+                  );
+                },
+              ),
               _activityCard(
                 icon: Icons.cloud_upload_rounded,
                 title: 'Upload Practice Video',

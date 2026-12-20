@@ -50,3 +50,5 @@ app.*.map.json
 android/app/google-services-old.json
 
 auth_code.txt
+
+academic_summarizer_api/SkillPilot_Academic_Summarization_V2/model.safetensors

@@ -1,0 +1,14 @@
+{
+    "model_name": "SkillPilot Academic Summarization V2",
+    "base_model": "google/flan-t5-small",
+    "dataset": "ccdv/arxiv-summarization",
+    "training_samples": 3000,
+    "validation_samples": 300,
+    "test_samples": 300,
+    "epochs": 3,
+    "training_loss": 11.624362837338278,
+    "rouge1": 0.2963865065574909,
+    "rouge2": 0.08581290572165068,
+    "rougeL": 0.1940898577531484,
+    "rougeLsum": 0.19410425182682556
+}
