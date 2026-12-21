@@ -286,7 +286,7 @@ By combining mobile application development, Artificial Intelligence, Computer V
 Bachelor of Science in Computer Science (BSCS)
 
 **Project:** SkillPilot AI  
-**Project Type:** Final Year Project (FYP)  
+**Project Type:** Semester Project
 **Platform:** Android Mobile Application  
 **Framework:** Flutter
 
