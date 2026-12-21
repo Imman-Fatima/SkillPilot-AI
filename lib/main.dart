@@ -267,8 +267,15 @@ class _SplashScreenState extends State<SplashScreen>
                               offset: Offset(0, 14)),
                         ],
                       ),
-                      child: const Icon(Icons.psychology_alt_rounded,
-                          color: kTeal, size: 80),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(40),
+                        child: Image.asset(
+                          'assets/images/skillpilot_logo.png',
+                          width: 130,
+                          height: 130,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 32),
